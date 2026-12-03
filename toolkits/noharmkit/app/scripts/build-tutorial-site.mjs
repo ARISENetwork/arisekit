@@ -1,0 +1,34 @@
+// Builds the rubric editor tutorial into one self-contained HTML page for GitHub Pages.
+import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { createRequire } from "node:module";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const appRoot = fileURLToPath(new URL("../", import.meta.url));
+const outDir = path.join(appRoot, "dist/tutorial-site");
+const require = createRequire(path.join(appRoot, "node_modules/tsx/package.json"));
+const { build } = require("esbuild");
+const appRequire = createRequire(path.join(appRoot, "package.json"));
+const postcss = appRequire("postcss");
+const tailwind = appRequire("@tailwindcss/postcss");
+
+const bundle = await build({
+  absWorkingDir: appRoot, entryPoints: ["portable/tutorial.tsx"], outfile: "tutorial.js", write: false,
+  bundle: true, minify: true, format: "iife", platform: "browser", target: "es2020", jsx: "automatic",
+  define: { "process.env.NODE_ENV": '"production"' },
+  alias: { "next/navigation": path.join(appRoot, "portable/navigation.ts"), "next/link": path.join(appRoot, "portable/link.tsx") },
+});
+const js = bundle.outputFiles.find((file) => file.path.endsWith(".js")).text;
+const moduleCss = bundle.outputFiles.find((file) => file.path.endsWith(".css"))?.text ?? "";
+const globalsPath = path.join(appRoot, "app/globals.css");
+const globals = await postcss([tailwind({ base: appRoot, optimize: true })]).process(await readFile(globalsPath, "utf8"), { from: globalsPath });
+const extraCss = await Promise.all(["app/severity-colors.css", "../../../apps/web/shared/noharm-theme.css"].map((file) => readFile(path.join(appRoot, file), "utf8")));
+const css = [globals.css, ...extraCss, moduleCss].join("\n");
+const version = (await readFile(path.join(appRoot, "../../../VERSION"), "utf8")).trim();
+
+const csp = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; font-src data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'";
+const html = `<!doctype html><html lang="en" data-theme="berry"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="${csp}"><title>Rubric Editor Tutorial | ARISEKit</title><meta name="description" content="A walkthrough of the ARISEKit rubric editor on an example case. Nothing is saved."><meta name="generator" content="ARISEKit ${version}"><style>${css.replace(/<\/style/gi, "<\\/style")}</style></head><body class="antialiased"><div id="tutorial"></div><noscript>Open this page in a browser with JavaScript enabled to try the rubric editor.</noscript><script>${js.replace(/<\/script/gi, "<\\/script")}</script></body></html>`;
+
+await mkdir(outDir, { recursive: true });
+await writeFile(path.join(outDir, "index.html"), html);
+console.log(`Built rubric tutorial site (${version}, ${(html.length / 1024).toFixed(0)} KB) at ${path.relative(process.cwd(), outDir)}/index.html`);

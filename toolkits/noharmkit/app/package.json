@@ -11,6 +11,7 @@
     "test": "node --import tsx --test tests/*.test.ts",
     "start": "next start --port 5190 --hostname 127.0.0.1",
     "build:portable": "node scripts/build-portable-editor.mjs",
+    "build:tutorial-site": "node scripts/build-tutorial-site.mjs",
     "predev": "npm run build:portable",
     "prebuild": "npm run build:portable",
     "pretest": "npm run build:portable"

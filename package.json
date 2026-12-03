@@ -9,6 +9,7 @@
     "build": "npm run build:workspace && npm run build --prefix toolkits/noharmkit/app",
     "start": "npm run start --prefix toolkits/noharmkit/app",
     "test": "npm test --prefix toolkits/noharmkit/app",
-    "build:workspace": "node apps/workspace/build.mjs"
+    "build:workspace": "node apps/workspace/build.mjs",
+    "build:tutorial-site": "npm run build:tutorial-site --prefix toolkits/noharmkit/app"
   }
 }
