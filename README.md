@@ -2,7 +2,7 @@
 
 ARISEKit is a toolkit for designing and building medical AI benchmarks grounded in clinical frameworks and principles. Start with the [kit guide](docs/kits.md) to choose a workflow.
 
-**Try it in your browser:** the [ARISEKit demos](https://arisenetwork.github.io/arisekit/) need no install, starting with the NOHARM Rubric Editor and its guided tutorial.
+See interactive rubric designs and interfaces [here](https://arisenetwork.github.io/arisekit/).
 
 ![ARISEKit benchmark workflow](toolkits/noharmkit/docs/media/arisekit-trailer.gif)
 
