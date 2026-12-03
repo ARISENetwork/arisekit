@@ -6,7 +6,8 @@ import { TUTORIAL_RECORD, TUTORIAL_SOURCE } from "../harmreview/lib/rubric-tutor
 import tutorialStyles from "../harmreview/components/RubricTutorial.module.css";
 import "./tutorial.css";
 
-const RUBRICS_URL = "https://github.com/ARISENetwork/noharm";
+// MAST holds the public NOHARM dataset; the newer physician-validated rubrics will be posted there too.
+const RUBRICS_URL = "https://github.com/ARISENetwork/mast";
 
 // "choose" asks for the guided tutorial or the open editor; "about" explains the example before the open editor.
 type Mode = "choose" | "about" | "explore" | "guided";
