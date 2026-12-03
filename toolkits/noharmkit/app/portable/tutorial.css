@@ -17,6 +17,7 @@
 
 .demo-dialog h1 { margin: 0 0 .75rem; font-size: 1.375rem; font-weight: 600; }
 .demo-dialog p { margin: 0; line-height: 1.5; color: hsl(var(--muted-foreground)); }
+.demo-dialog p + p { margin-top: .75rem; }
 .demo-dialog p a { color: hsl(var(--primary)); text-decoration: underline; text-underline-offset: 3px; }
 
 .demo-dialog-actions { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 1.5rem; }
