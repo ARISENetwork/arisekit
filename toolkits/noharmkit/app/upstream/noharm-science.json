@@ -1,6 +1,6 @@
 {
   "sourceRepository": "https://github.com/davidwumdphd/noharm-science",
-  "sourceCommit": "fa69dbc0033bcf5be3ac6705735917e6378a4620",
+  "sourceCommit": "911bcbbf34553964ff0ae0cdcfc1a7b02dbc5de8",
   "integrationPatch": "app/upstream/noharm-science.patch",
   "integrationPatchSha256": "66d5e43ffc9f9f8fb0e3ece4db0217187c2c91de85314c25d23b76531aa60e7d",
   "files": {
@@ -45,12 +45,12 @@
       "toolkitSha256": "1cc0c965ee0437154c2ce06782528a89b8fa586c603087964c8fb0922ae7a1fc"
     },
     "harmreview/components/RubricTutorial.module.css": {
-      "upstreamSha256": "d07856cd53daf61b28381210617e4246ab475241f1b030e53298512593ce9d91",
-      "toolkitSha256": "d07856cd53daf61b28381210617e4246ab475241f1b030e53298512593ce9d91"
+      "upstreamSha256": "78d2ee47595cbfd62b277a2388d59cd2ff04a3f63d63fda9c61fc820e9098a02",
+      "toolkitSha256": "78d2ee47595cbfd62b277a2388d59cd2ff04a3f63d63fda9c61fc820e9098a02"
     },
     "harmreview/components/RubricTutorial.tsx": {
-      "upstreamSha256": "bc044acb276ec5e80228c673e284e0a02bc7d9bc14d695f4b7e9557453e7cb9b",
-      "toolkitSha256": "95491d24348072f657eb967854a41f9fa37d4517fc2b46b15f2c6b7e643f52c2"
+      "upstreamSha256": "446b752ee02866e5e793ac4552515e5fc9f487418434967d604df72f0ac9f1f4",
+      "toolkitSha256": "453e111b19ddd6f5f84c096c12acfd2658af02ce09473b67c26cec71b76db4e2"
     },
     "harmreview/data/tutorial/copy.json": {
       "upstreamSha256": "84421579cf987cac9b3447b65848d4290b2f0adf9f02ff108f912a291e560447",
@@ -85,8 +85,8 @@
       "toolkitSha256": "18a2628f36fc56b3370fb35478d8a49adecb1cb0d7f46f9aac460ea598bccca3"
     },
     "harmreview/lib/tutorial-placement.ts": {
-      "upstreamSha256": "434bc3f280d5d7a8277215ac862299210beefad0f9315c737641f24d8859f78b",
-      "toolkitSha256": "434bc3f280d5d7a8277215ac862299210beefad0f9315c737641f24d8859f78b"
+      "upstreamSha256": "7262ea4081c7b9f8d190d45ba0e5b1329fbd8ad551b003b774c3b2980ac63050",
+      "toolkitSha256": "7262ea4081c7b9f8d190d45ba0e5b1329fbd8ad551b003b774c3b2980ac63050"
     },
     "harmreview/lib/types.ts": {
       "upstreamSha256": "e56661e2c13e0ce745901d47cf40abb3a836c0298a15b8fa9ba6a8f69e62ad1b",

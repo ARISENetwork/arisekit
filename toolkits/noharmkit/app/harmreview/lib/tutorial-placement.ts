@@ -1,8 +1,10 @@
 // Where the tutorial popup goes. All boxes are viewport coordinates, as getBoundingClientRect reports them.
 export interface Box { top: number; left: number; width: number; height: number }
 export interface View { width: number; height: number; topInset: number }
-type Side = "below" | "above" | "right" | "left";
-export interface Placement { top: number; left: number; side: Side | null; caret: number }
+export type Side = "below" | "above" | "right" | "left";
+// offset: where the popup starts along the target's edge (top for a side popup, left for one above or below), from the target's start.
+export interface Placement { top: number; left: number; side: Side | null; caret: number; offset: number }
+export type Hold = Pick<Placement, "side" | "offset">;
 
 export const GAP = 14;
 const MARGIN = 12;
@@ -20,10 +22,13 @@ export function unionBox(boxes: readonly Box[]): Box | null {
   return { top, left, width: Math.max(...shown.map((box) => box.left + box.width)) - left, height: Math.max(...shown.map((box) => box.top + box.height)) - top };
 }
 
-// The first side the popup fits on, else the side with the most room. Beside or under the target, never over it when it fits.
-export function placePopup(target: Box | null, popup: { width: number; height: number }, view: View): Placement {
+// The first side the popup fits on, else the side with the most room. Beside the target, then under or over it; never on it when it fits.
+// hold is the popup's settled place on this step: it keeps that side and offset while they still fit and reach the target, so a
+// target that grows (a card opening) leaves the popup where it is and one that scrolls carries it along. Moving or flipping the
+// popup mid-step reads as a new popup (David, 2026-11-11).
+export function placePopup(target: Box | null, popup: { width: number; height: number }, view: View, hold: Hold | null = null): Placement {
   if (!target) {
-    return { left: (view.width - popup.width) / 2, top: view.topInset + Math.max(MARGIN, (view.height - view.topInset - popup.height) * RISE), side: null, caret: 0 };
+    return { left: (view.width - popup.width) / 2, top: view.topInset + Math.max(MARGIN, (view.height - view.topInset - popup.height) * RISE), side: null, caret: 0, offset: 0 };
   }
   // Room left after the popup on each side of the target, within the viewport below the sticky header.
   const spare: Record<Side, number> = {
@@ -32,17 +37,33 @@ export function placePopup(target: Box | null, popup: { width: number; height: n
     right: view.width - (target.left + target.width) - popup.width,
     left: target.left - popup.width,
   };
-  const order: Side[] = ["below", "above", "right", "left"];
-  const side = order.find((name) => spare[name] >= GAP + MARGIN) ?? order.reduce((best, name) => (spare[name] > spare[best] ? name : best));
+  // Beside the target first: most steps highlight the editor column, which grows downward as cards open, so a popup
+  // beside it (over the case panel) is not pushed off the way one below it would be.
+  const order: Side[] = ["left", "right", "below", "above"];
+  const fits = (name: Side): boolean => spare[name] >= GAP + MARGIN;
+  const side = (hold?.side && fits(hold.side) ? hold.side : null)
+    ?? order.find(fits) ?? order.reduce((best, name) => (spare[name] > spare[best] ? name : best));
   const vertical = side === "below" || side === "above";
-  const beside = side === "right" ? target.left + target.width + GAP : target.left - popup.width - GAP;
-  const stacked = side === "below" ? target.top + target.height + GAP : target.top - popup.height - GAP;
-  const left = clamp(vertical ? target.left + (target.width - popup.width) / 2 : beside, MARGIN, view.width - popup.width - MARGIN);
-  const top = clamp(vertical ? stacked : target.top + (target.height - popup.height) / 2, view.topInset + MARGIN, view.height - popup.height - MARGIN);
-  const caret = vertical
-    ? clamp(target.left + target.width / 2 - left, CARET_INSET, popup.width - CARET_INSET)
-    : clamp(target.top + target.height / 2 - top, CARET_INSET, popup.height - CARET_INSET);
-  return { top, left, side, caret };
+  // Along: the axis the popup slides on beside the target. Across: the axis that keeps it a gap off the target.
+  const start = vertical ? target.left : target.top;
+  const length = vertical ? target.width : target.height;
+  const size = vertical ? popup.width : popup.height;
+  const held = hold?.side === side ? start + hold.offset : null;
+  const reaches = held !== null && held < start + length - 2 * CARET_INSET && held + size > start + 2 * CARET_INSET;
+  const along = vertical
+    ? clamp(reaches ? held : start + (length - size) / 2, MARGIN, view.width - popup.width - MARGIN)
+    : clamp(reaches ? held : start + (length - size) / 2, view.topInset + MARGIN, view.height - popup.height - MARGIN);
+  const across = side === "below" ? target.top + target.height + GAP
+    : side === "above" ? target.top - popup.height - GAP
+    : side === "right" ? target.left + target.width + GAP
+    : target.left - popup.width - GAP;
+  const top = vertical ? clamp(across, view.topInset + MARGIN, view.height - popup.height - MARGIN) : along;
+  const left = vertical ? along : clamp(across, MARGIN, view.width - popup.width - MARGIN);
+  // The caret points at the middle of the stretch of target beside the popup.
+  const low = Math.max(start, along);
+  const high = Math.min(start + length, along + size);
+  const caret = clamp((low < high ? (low + high) / 2 : start + length / 2) - along, CARET_INSET, size - CARET_INSET);
+  return { top, left, side, caret, offset: along - start };
 }
 
 // How far to scroll so the target and the popup show together: nothing when they already do.

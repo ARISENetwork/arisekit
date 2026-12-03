@@ -16,7 +16,6 @@ const PAD = 6;
 const HEADER_INSET = 64;
 // Longer than a card takes to expand, so the scroll lands where the target ends up.
 const EXPAND_MS = 240;
-const ADVANCE_MS = 450;
 const FOCUSABLE = 'button:not([disabled]), textarea, a[href], [tabindex="0"]';
 
 const reducedMotion = (): boolean => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -76,7 +75,8 @@ function TutorialOverlay({ record, openIds, setOpenIds, updateRecord, onRestart,
   const state = { record, openIds };
   const done = step.done?.(state) ?? true;
   const cue = active && !done ? step.cue?.(state) : undefined;
-  const hint = !done ? step.hint?.(state) ?? null : null;
+  // A step that asks for an action waits for Next once it is done, so each rater reads at their own pace (Gao, 2026-11-11).
+  const hint = !done ? step.hint?.(state) ?? null : step.done ? "Done. Click Next to continue." : null;
   const [drafts, setDrafts] = useState<Record<string, Draft>>({});
   const [saved, setSaved] = useState<{ id: string; message: string } | null>(null);
   const draft = drafts[step.id] ?? toDraft(step);
@@ -91,21 +91,23 @@ function TutorialOverlay({ record, openIds, setOpenIds, updateRecord, onRestart,
     setSaved({ id, message: response.ok ? "Saved to data/tutorial/copy.json" : result.error ?? `Save failed (${response.status})` });
   };
 
-  // The step whose required action was seen undone; only that step moves on by itself. Only navigation clears it,
-  // so when a copy save reloads the code and every effect re-runs, the pending advance is set again.
-  const armed = useRef<number | null>(null);
-  const advance = useCallback(() => { armed.current = null; setIndex((current) => Math.min(current + 1, TUTORIAL_STEPS.length - 1)); }, []);
+  const advance = useCallback(() => setIndex((current) => Math.min(current + 1, TUTORIAL_STEPS.length - 1)), []);
+  // The popup's place once this step has settled; placePopup holds it there while it still fits.
+  const hold = useRef<Placement | null>(null);
+  const settled = useRef(false);
 
   // Each step opens the cards it needs, shows its target with the popup, and takes focus so the step is read.
   useLayoutEffect(() => {
+    hold.current = null;
+    settled.current = false;
     setOpenIds(step.open);
     setArrived(false);
     setMoving(true);
     heading.current?.focus({ preventScroll: true });
     let second = 0;
     const first = requestAnimationFrame(() => { second = requestAnimationFrame(() => setArrived(true)); });
-    const settled = setTimeout(() => setMoving(false), 520);
-    return () => { cancelAnimationFrame(first); cancelAnimationFrame(second); clearTimeout(settled); };
+    const settle = setTimeout(() => { setMoving(false); settled.current = true; }, 520);
+    return () => { cancelAnimationFrame(first); cancelAnimationFrame(second); clearTimeout(settle); };
   }, [step, setOpenIds]);
 
   useEffect(() => {
@@ -135,7 +137,8 @@ function TutorialOverlay({ record, openIds, setOpenIds, updateRecord, onRestart,
       setCueBox((current) => (same(current, nextCue) ? current : nextCue));
       if (popup.current) {
         const size = { width: popup.current.offsetWidth, height: popup.current.offsetHeight };
-        const next = placePopup(nextHole, size, view());
+        const next = placePopup(nextHole, size, view(), settled.current ? hold.current : null);
+        hold.current = next;
         setPlace((current) => (samePlace(current, next) ? current : next));
       }
       frame = requestAnimationFrame(tick);
@@ -143,14 +146,6 @@ function TutorialOverlay({ record, openIds, setOpenIds, updateRecord, onRestart,
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
   }, [active, cue, step.target]);
-
-  // A required action moves on by itself once done; a step revisited with it already done waits for Next, so Back never bounces.
-  useEffect(() => {
-    if (!done) { armed.current = index; return; }
-    if (armed.current !== index || !active) return;
-    const timer = setTimeout(advance, reducedMotion() ? 0 : ADVANCE_MS);
-    return () => clearTimeout(timer);
-  }, [active, advance, done, index]);
 
   // The example writes itself in with an uneven rhythm, so it reads as typed; leaving early fills the rest.
   const types = step.types;
@@ -188,7 +183,7 @@ function TutorialOverlay({ record, openIds, setOpenIds, updateRecord, onRestart,
 
   const canAdvance = done && !typing;
   const next = useCallback((): void => { if (!canAdvance) return; if (last) setActive(false); else advance(); }, [advance, canAdvance, last]);
-  const back = useCallback((): void => { armed.current = null; setIndex((current) => Math.max(current - 1, 0)); }, []);
+  const back = useCallback((): void => setIndex((current) => Math.max(current - 1, 0)), []);
 
   // Removing a row could strand a later step, so the X buttons wait until the walkthrough ends.
   useEffect(() => {
@@ -248,6 +243,7 @@ function TutorialOverlay({ record, openIds, setOpenIds, updateRecord, onRestart,
       aria-labelledby={`${ids}-caption ${ids}-heading`}
       className={styles.popup}
       data-shown={shown || undefined}
+      data-following={(shown && !moving) || undefined}
       data-side={place?.side}
       onKeyDown={onKeyDown}
       ref={popup}

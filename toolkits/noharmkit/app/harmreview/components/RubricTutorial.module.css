@@ -46,6 +46,11 @@
   transition: opacity 260ms ease-out, transform 260ms ease-out;
 }
 
+/* Within a step the popup glides to stay beside a target that grows or moves, instead of jumping. */
+.popup[data-shown][data-following] {
+  transition: opacity 260ms ease-out, transform 260ms ease-out, top 240ms ease-out, left 240ms ease-out;
+}
+
 /* A rotated square in the popup's edge color, half behind the card, so a triangle points at the target. */
 .popup[data-side]::before {
   position: absolute;
@@ -200,7 +205,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .hole[data-moving], .popup[data-shown], .hint, .actions button, .finished button { transition: none; }
+  .hole[data-moving], .popup[data-shown], .popup[data-shown][data-following], .hint, .actions button, .finished button { transition: none; }
   .finished { animation: none; }
   .cue { animation: none; box-shadow: 0 0 0 3px color-mix(in oklab, hsl(var(--primary)) 30%, transparent); }
   .card { animation: none; box-shadow: 0 6px 20px -2px color-mix(in oklab, hsl(var(--primary)) 30%, transparent); }
