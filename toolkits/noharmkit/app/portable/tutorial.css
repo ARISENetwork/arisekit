@@ -1,43 +1,13 @@
-.tutorial-choice {
-  width: min(32rem, calc(100vw - 2rem));
-  margin: auto;
-  padding: 1.75rem;
-  border: 2px solid color-mix(in oklab, hsl(var(--primary)) 45%, hsl(var(--card)));
-  border-radius: 12px;
-  background: hsl(var(--card));
-  color: hsl(var(--foreground));
-  box-shadow: 0 16px 48px -12px hsl(280 30% 10% / .35);
-  animation: choice-arrive 260ms ease-out;
+.demo-back {
+  color: hsl(var(--muted-foreground));
+  font-size: .875rem;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  transition: color 150ms ease-out;
 }
 
-.tutorial-choice::backdrop {
-  background: hsl(280 30% 10% / .35);
-  animation: choice-fade 260ms ease-out;
-}
-
-.tutorial-choice h1 { margin: 0 0 .75rem; font-size: 1.375rem; font-weight: 600; }
-.tutorial-choice p { margin: 0; line-height: 1.5; color: hsl(var(--muted-foreground)); }
-
-.tutorial-choice-actions { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 1.5rem; }
-
-.tutorial-choice-actions button {
-  padding: .625rem 1.125rem;
-  border: 1px solid hsl(var(--border));
-  border-radius: 8px;
-  background: hsl(var(--card));
-  font-weight: 500;
-  cursor: pointer;
-  transition: background-color 150ms ease-out, opacity 150ms ease-out;
-}
-
-.tutorial-choice-actions button:hover { background: hsl(var(--muted)); }
-.tutorial-choice-actions .primary { border-color: hsl(var(--primary)); background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); }
-.tutorial-choice-actions .primary:hover { background: hsl(var(--primary)); opacity: .88; }
-
-@keyframes choice-arrive { from { opacity: 0; transform: translateY(8px) scale(.98); } }
-@keyframes choice-fade { from { opacity: 0; } }
+.demo-back:hover { color: hsl(var(--foreground)); }
 
 @media (prefers-reduced-motion: reduce) {
-  .tutorial-choice, .tutorial-choice::backdrop { animation: none; }
-  .tutorial-choice-actions button { transition: none; }
+  .demo-back { transition: none; }
 }

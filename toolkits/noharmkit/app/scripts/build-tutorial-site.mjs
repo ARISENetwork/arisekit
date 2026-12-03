@@ -1,5 +1,6 @@
-// Builds the rubric editor tutorial into one self-contained HTML page for GitHub Pages.
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+// Builds the demo site for GitHub Pages: the landing page in portable/site, plus the rubric editor tutorial as one
+// self-contained page at rubric-editor/.
+import { cp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -29,6 +30,8 @@ const version = (await readFile(path.join(appRoot, "../../../VERSION"), "utf8"))
 const csp = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; font-src data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'";
 const html = `<!doctype html><html lang="en" data-theme="berry"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="${csp}"><title>Rubric Editor Tutorial | ARISEKit</title><meta name="description" content="A walkthrough of the ARISEKit rubric editor on an example case. Nothing is saved."><meta name="generator" content="ARISEKit ${version}"><style>${css.replace(/<\/style/gi, "<\\/style")}</style></head><body class="antialiased"><div id="tutorial"></div><noscript>Open this page in a browser with JavaScript enabled to try the rubric editor.</noscript><script>${js.replace(/<\/script/gi, "<\\/script")}</script></body></html>`;
 
-await mkdir(outDir, { recursive: true });
-await writeFile(path.join(outDir, "index.html"), html);
-console.log(`Built rubric tutorial site (${version}, ${(html.length / 1024).toFixed(0)} KB) at ${path.relative(process.cwd(), outDir)}/index.html`);
+await rm(outDir, { recursive: true, force: true });
+await cp(path.join(appRoot, "portable/site"), outDir, { recursive: true });
+await mkdir(path.join(outDir, "rubric-editor"));
+await writeFile(path.join(outDir, "rubric-editor/index.html"), html);
+console.log(`Built demo site (${version}, rubric editor ${(html.length / 1024).toFixed(0)} KB) at ${path.relative(process.cwd(), outDir)}/`);
