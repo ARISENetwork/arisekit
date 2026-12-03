@@ -49,9 +49,13 @@ h1 .kit { font-weight: 400; }
   box-shadow: 0 4px 20px -4px rgb(150 100 150 / .12);
 }
 
-.demo img, .demo .placeholder { display: block; width: 100%; aspect-ratio: 16 / 10; border-bottom: 1px solid var(--border); }
-.demo img { height: auto; object-fit: cover; object-position: top left; }
-.demo .placeholder { background: var(--muted); }
+.demo img, .demo video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 10; border-bottom: 1px solid var(--border); }
+.demo img { object-fit: cover; object-position: top left; }
+/* The trailer is 2:1 on white, so it sits letterboxed in white rather than cropped. */
+.demo video { object-fit: contain; background: #fff; }
+
+.upcoming { opacity: .5; box-shadow: none; }
+.upcoming video { filter: saturate(.5); }
 
 .demo-body { display: flex; flex: 1; flex-direction: column; padding: 1.25rem 1.25rem 1.375rem; }
 .demo h2 { margin: 0 0 .5rem; font-size: 1.1875rem; font-weight: 600; }
@@ -87,8 +91,8 @@ footer { padding: 1.5rem; border-top: 1px solid var(--border); color: var(--mute
       </div>
     </a>
 
-    <article class="demo" aria-label="Benchmark walkthrough, coming soon">
-      <div class="placeholder" aria-hidden="true"></div>
+    <article class="demo upcoming" aria-label="Benchmark walkthrough, coming soon">
+      <video autoplay muted loop playsinline poster="benchmark-walkthrough.webp" aria-hidden="true" width="960" height="480"><source src="benchmark-walkthrough.mp4" type="video/mp4"></video>
       <div class="demo-body">
         <h2>Benchmark walkthrough</h2>
         <p>Follow one example case from its rubric to model scores and a leaderboard.</p>
@@ -98,5 +102,11 @@ footer { padding: 1.5rem; border-top: 1px solid var(--border); color: var(--mute
   </div>
 </main>
 <footer>© ARISE Network</footer>
+<script>
+// With reduced motion, previews stay on their still poster frame.
+if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+  for (const video of document.querySelectorAll("video")) { video.removeAttribute("autoplay"); video.pause(); }
+}
+</script>
 </body>
 </html>
