@@ -24,7 +24,7 @@ from arisekit.common.logs import log
 APP = Path(__file__).resolve().parent.parent / "app"
 CASE = APP / "harmreview/data/tutorial/uti.json"
 OUT = APP / "portable/data/uti-model-ratings.json"
-LABELS = {"sol": "GPT-6.1", "gemini": "Gemini 4", "opus": "Opus 5.5"}
+LABELS = {"sol": "GPT-6.1", "gemini": "Gemini 4 Neon", "opus": "Opus 5.5"}
 
 
 def votes(outputs: dict[str, dict[str, Any]]) -> dict[str, list[dict[str, Any]]]:

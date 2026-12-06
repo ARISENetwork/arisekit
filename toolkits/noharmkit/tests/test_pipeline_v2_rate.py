@@ -11,7 +11,7 @@ def test_defaults_match_decisions() -> None:
     assert d["judge"] == {"backend": "openai", "model": "gpt-6.1-sol", "reasoning_effort": "high"}
     assert d["review"] == {"backend": "openrouter", "model": "anthropic/claude-opus-5.5", "reasoning_effort": "high"}
     assert d["raters"] == {"sol": {"backend": "codex", "model": "gpt-6.1-sol"},
-                           "gemini": {"backend": "openrouter", "model": "google/gemini-4-argon",
+                           "gemini": {"backend": "openrouter", "model": "google/gemini-4-neon",
                                       "reasoning_effort": "high"},
                            "opus": {"backend": "claude", "model": "claude-opus-5-5"}}
 
