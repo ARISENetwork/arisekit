@@ -1,15 +1,22 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
-import RubricEditor from "../harmreview/components/RubricEditor";
+import RubricEditor, { MODEL_VOTE_DOTS, type ModelVotes } from "../harmreview/components/RubricEditor";
 import RubricTutorial from "../harmreview/components/RubricTutorial";
 import { TUTORIAL_RECORD, TUTORIAL_SOURCE } from "../harmreview/lib/rubric-tutorial";
 import tutorialStyles from "../harmreview/components/RubricTutorial.module.css";
+import panel from "./data/uti-model-ratings.json";
 import "./tutorial.css";
 
 // MAST holds the public NOHARM dataset; the newer physician-validated rubrics will be posted there too.
 const RUBRICS_URL = "https://github.com/ARISENetwork/mast";
 // "First, do NOHARM: a medical safety benchmark and randomized study of physician and AI teaming on clinical consultations".
 const PREPRINT_URL = "https://arxiv.org/abs/2512.01241";
+
+// Blinded ratings of this case by the NOHARMKit model panel (tools/rate_demo_case.py), shown as dots in explore mode.
+const MODELS = new Map(panel.models.map((model) => [model.id, model.label]));
+const VOTES = Object.fromEntries(Object.entries(panel.votes).map(([row, votes]) => [row, votes.map((vote) => ({
+  label: MODELS.get(vote.model) ?? vote.model, score: vote.score, harm: vote.harm, reason: vote.reason,
+}))])) as ModelVotes;
 
 // "choose" asks for the guided tutorial or the open editor; "about" explains the example before the open editor.
 type Mode = "choose" | "about" | "explore" | "guided";
@@ -69,6 +76,9 @@ function About({ onClose }: { onClose: () => void }): ReactNode {
 function ExploreBar({ onGuided }: { onGuided: () => void }): ReactNode {
   return <aside aria-label="Example rubric" className={tutorialStyles.finished}>
     <p>Example case. Nothing here is saved.</p>
+    <p className="demo-legend" title="Each dot is one model's rating of that row, made without seeing the physician's rating">
+      Model ratings:{panel.models.map((model, index) => <span key={model.id}><i className={MODEL_VOTE_DOTS[index]} />{model.label}</span>)}
+    </p>
     <button type="button" onClick={onGuided}>Guided tutorial</button>
     <a className="demo-back" href="../">All demos</a>
   </aside>;
@@ -80,7 +90,7 @@ function RubricEditorDemo(): ReactNode {
   const overlay = mode === "choose" ? <Choice onPick={setMode} />
     : mode === "about" ? <About onClose={() => setMode("explore")} />
     : <ExploreBar onGuided={() => setMode("guided")} />;
-  return <RubricEditor caseId={TUTORIAL_RECORD.caseId} previewOnly tutorial={{ record: TUTORIAL_RECORD, source: TUTORIAL_SOURCE, overlay: () => overlay }} />;
+  return <RubricEditor caseId={TUTORIAL_RECORD.caseId} previewOnly tutorial={{ record: TUTORIAL_RECORD, source: TUTORIAL_SOURCE, overlay: () => overlay, votes: mode === "explore" ? VOTES : undefined }} />;
 }
 
 createRoot(document.getElementById("tutorial")!).render(

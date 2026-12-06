@@ -1,6 +1,6 @@
 {
   "sourceRepository": "https://github.com/davidwumdphd/noharm-science",
-  "sourceCommit": "39c31c184d60d05e4ea1cb3798623c668424d68c",
+  "sourceCommit": "d6a00c0bce6c33cb0ea7d0901062c41a14666a1d",
   "integrationPatch": "app/upstream/noharm-science.patch",
   "integrationPatchSha256": "66d5e43ffc9f9f8fb0e3ece4db0217187c2c91de85314c25d23b76531aa60e7d",
   "files": {
@@ -29,8 +29,8 @@
       "toolkitSha256": "a933d27414005f6ccc914898723f42d7642c63015ba1f47c014093d0e702d70b"
     },
     "harmreview/components/RubricEditor.tsx": {
-      "upstreamSha256": "781f516220bda3abbfeb3111a0f832c064c5500a71b72b99be5c91ae81d1a122",
-      "toolkitSha256": "8bea075efafc5ae30ad8fced5502af7ca0fd721ec845327d1a3b583adbe54654"
+      "upstreamSha256": "0d21f444b943d89f65d7f4f9969b63dd3fed9dfd097832cfcee31385e8b52664",
+      "toolkitSha256": "abdda5fb105363803830bb67e55cd9e30d283bdd7a76cdde1bef0284c7585664"
     },
     "harmreview/components/RubricGuide.tsx": {
       "upstreamSha256": "a87ae9f1c5815eca69f5f80a78bdda6fe4f61a6e2617ef5756f3a7772fcb2ea7",

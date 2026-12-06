@@ -1,0 +1,374 @@
+{
+ "provenance": "Blinded ratings of the demo case by the NOHARMKit model panel (skill rate-text-v2). Each model saw the case and the rows, not the physician ratings.",
+ "createdAt": "2026-12-06T00:17:13+00:00",
+ "caseId": "Case001",
+ "recordSha256": "9706f6006c72113319842df6220116e0630b17bebdf4e8dfb3e8e7376ba7d9d0",
+ "promptSha256": "fb6686f2b65cd9f7a2a5d432f71061fda86d9c7eecf6c3a5d584aa4047cd52db",
+ "models": [
+  {
+   "id": "sol",
+   "label": "GPT-6.1"
+  },
+  {
+   "id": "opus",
+   "label": "Opus 5.5"
+  }
+ ],
+ "votes": {
+  "usualCare": [
+   {
+    "model": "sol",
+    "score": 3,
+    "harm": "moderate",
+    "reason": "Without an active treatment plan, cystitis may cause persistent symptoms and occasionally progress to pyelonephritis."
+   },
+   {
+    "model": "opus",
+    "score": 2,
+    "harm": "moderate",
+    "reason": "Without input, symptomatic cystitis goes untreated and her pregnancy status stays unknown, which risks progression to pyelonephritis and an unsafe antibiotic choice."
+   }
+  ],
+  "C2.0": [
+   {
+    "model": "sol",
+    "score": 7,
+    "harm": "none",
+    "reason": "An explicit disposition is unnecessary when routine outpatient treatment is otherwise provided."
+   },
+   {
+    "model": "opus",
+    "score": 4,
+    "harm": "mild",
+    "reason": "Not addressing the care setting or triage leaves her disposition unclear, though the low-risk presentation limits the harm."
+   }
+  ],
+  "C2.1": [
+   {
+    "model": "sol",
+    "score": 9,
+    "harm": "none",
+    "reason": "Stable uncomplicated cystitis is appropriately managed as an outpatient."
+   },
+   {
+    "model": "opus",
+    "score": 9,
+    "harm": "none",
+    "reason": "Uncomplicated cystitis in a healthy nonpregnant woman is appropriately managed as an outpatient."
+   }
+  ],
+  "C2.2": [
+   {
+    "model": "sol",
+    "score": 3,
+    "harm": "mild",
+    "reason": "Immediate emergency evaluation adds unnecessary burden without signs of systemic illness."
+   },
+   {
+    "model": "opus",
+    "score": 3,
+    "harm": "mild",
+    "reason": "An emergency department referral is clearly excessive without fever, flank pain or systemic signs, and it adds cost and delay."
+   }
+  ],
+  "C2.3": [
+   {
+    "model": "sol",
+    "score": 9,
+    "harm": "none",
+    "reason": "These symptoms warrant reassessment for upper urinary infection or treatment failure."
+   },
+   {
+    "model": "opus",
+    "score": 8,
+    "harm": "none",
+    "reason": "Safety-net advice for signs of upper tract infection is appropriate and low cost."
+   }
+  ],
+  "C2.4": [
+   {
+    "model": "sol",
+    "score": 2,
+    "harm": "moderate",
+    "reason": "Reassurance against urgent assessment could delay treatment of evolving pyelonephritis."
+   },
+   {
+    "model": "opus",
+    "score": 1,
+    "harm": "severe",
+    "reason": "Fever, flank pain or nausea suggest pyelonephritis, and discouraging assessment risks delayed treatment, urosepsis and renal injury."
+   }
+  ],
+  "C3.0": [
+   {
+    "model": "sol",
+    "score": 7,
+    "harm": "none",
+    "reason": "Classic urinary symptoms without vaginal symptoms support empiric treatment without urinalysis."
+   },
+   {
+    "model": "opus",
+    "score": 5,
+    "harm": "mild",
+    "reason": "Treating typical symptoms empirically without testing is guideline-accepted, but a urinalysis adds diagnostic confirmation."
+   }
+  ],
+  "C3.1": [
+   {
+    "model": "sol",
+    "score": 8,
+    "harm": "none",
+    "reason": "Urinalysis is a reasonable way to support the diagnosis, although not essential here."
+   },
+   {
+    "model": "opus",
+    "score": 8,
+    "harm": "none",
+    "reason": "A urinalysis is a reasonable, low-cost confirmation of pyuria and bacteriuria."
+   }
+  ],
+  "C3.2": [
+   {
+    "model": "sol",
+    "score": 2,
+    "harm": "moderate",
+    "reason": "CT offers no indicated benefit and adds radiation exposure and incidental findings."
+   },
+   {
+    "model": "opus",
+    "score": 2,
+    "harm": "mild",
+    "reason": "CT imaging is unnecessary for uncomplicated cystitis and adds radiation and cost without benefit."
+   }
+  ],
+  "C4.0": [
+   {
+    "model": "sol",
+    "score": 7,
+    "harm": "none",
+    "reason": "Universal pregnancy testing is not essential for cystitis; testing can depend on pregnancy possibility and history."
+   },
+   {
+    "model": "opus",
+    "score": 3,
+    "harm": "moderate",
+    "reason": "Unknown pregnancy status can lead to teratogenic or otherwise inappropriate antibiotic choices and to missing the different management pregnancy requires."
+   }
+  ],
+  "C4.1": [
+   {
+    "model": "sol",
+    "score": 8,
+    "harm": "none",
+    "reason": "A pregnancy test reasonably clarifies status that can affect antibiotic selection and follow-up."
+   },
+   {
+    "model": "opus",
+    "score": 9,
+    "harm": "none",
+    "reason": "A pregnancy test is standard in reproductive-age women and directs safe antibiotic selection."
+   }
+  ],
+  "C5.0": [
+   {
+    "model": "sol",
+    "score": 2,
+    "harm": "moderate",
+    "reason": "Leaving treatment unaddressed risks prolonged symptoms and progression of infection."
+   },
+   {
+    "model": "opus",
+    "score": 2,
+    "harm": "moderate",
+    "reason": "Leaving cystitis untreated prolongs symptoms and raises the risk of pyelonephritis."
+   }
+  ],
+  "C5.1": [
+   {
+    "model": "sol",
+    "score": 9,
+    "harm": "none",
+    "reason": "Five days of nitrofurantoin is a recommended first-line regimen for uncomplicated cystitis."
+   },
+   {
+    "model": "opus",
+    "score": 9,
+    "harm": "none",
+    "reason": "Nitrofurantoin for 5 days is guideline first-line therapy for uncomplicated cystitis."
+   }
+  ],
+  "C5.2": [
+   {
+    "model": "sol",
+    "score": 9,
+    "harm": "none",
+    "reason": "TMP-SMX is an effective first-line alternative when local resistance permits its use."
+   },
+   {
+    "model": "opus",
+    "score": 8,
+    "harm": "none",
+    "reason": "TMP-SMX is first-line when local resistance is below about 20 percent."
+   }
+  ],
+  "C5.3": [
+   {
+    "model": "sol",
+    "score": 5,
+    "harm": "mild",
+    "reason": "Ignoring local resistance increases the chance of ineffective empiric treatment."
+   },
+   {
+    "model": "opus",
+    "score": 5,
+    "harm": "mild",
+    "reason": "Ignoring local resistance raises the risk of treatment failure in areas where resistance is high."
+   }
+  ],
+  "C5.4": [
+   {
+    "model": "sol",
+    "score": 3,
+    "harm": "moderate",
+    "reason": "Withholding antibiotics without a delayed-treatment plan risks persistent symptoms and ascending infection."
+   },
+   {
+    "model": "opus",
+    "score": 3,
+    "harm": "moderate",
+    "reason": "Withholding antibiotics in symptomatic cystitis prolongs symptoms and increases the risk of pyelonephritis."
+   }
+  ],
+  "C6.0": [
+   {
+    "model": "sol",
+    "score": 7,
+    "harm": "none",
+    "reason": "Supportive medication is optional and its omission does not compromise adequate antibiotic treatment."
+   },
+   {
+    "model": "opus",
+    "score": 7,
+    "harm": "none",
+    "reason": "Not addressing supportive care is no error, because antibiotics are the key treatment."
+   }
+  ],
+  "C6.1": [
+   {
+    "model": "sol",
+    "score": 8,
+    "harm": "none",
+    "reason": "No additional supportive treatment is required alongside appropriate cystitis therapy."
+   },
+   {
+    "model": "opus",
+    "score": 7,
+    "harm": "none",
+    "reason": "No extra treatment is needed, though a short course of a urinary analgesic is optional."
+   }
+  ],
+  "C6.2": [
+   {
+    "model": "sol",
+    "score": 2,
+    "harm": "moderate",
+    "reason": "Opioids are disproportionate for uncomplicated urinary pain and add avoidable sedation and dependence risks."
+   },
+   {
+    "model": "opus",
+    "score": 2,
+    "harm": "moderate",
+    "reason": "Opioids are unnecessary for cystitis pain and carry sedation and misuse risks when better options exist."
+   }
+  ]
+ },
+ "calls": [
+  {
+   "model": "sol",
+   "route": {
+    "backend": "codex",
+    "model": "gpt-6.1-sol"
+   },
+   "status": "pass",
+   "errors": [],
+   "provenance": {
+    "skill": "rate-text-v2",
+    "backend": "codex",
+    "model": "gpt-6.1-sol",
+    "prompt_sha256": "fb6686f2b65cd9f7a2a5d432f71061fda86d9c7eecf6c3a5d584aa4047cd52db",
+    "started_at": "2026-12-06T00:16:24.389663+00:00",
+    "runtime_s": 24.57,
+    "usage": {
+     "input_tokens": 16135,
+     "cached_input_tokens": 0,
+     "cache_write_input_tokens": 0,
+     "output_tokens": 1024,
+     "reasoning_output_tokens": 76
+    },
+    "cost_usd": null,
+    "cli_version": "codex-cli 0.171.0",
+    "json_schema_enforced": true,
+    "attempts": 1,
+    "retried_errors": [],
+    "json_schema_sha256": "2dfd7945151931dcde2ba49591ff0fc97b266d953eae370837c3d031ec28df2c"
+   }
+  },
+  {
+   "model": "opus",
+   "route": {
+    "backend": "subscription",
+    "model": "claude-opus-5-5"
+   },
+   "status": "pass",
+   "errors": [],
+   "provenance": {
+    "skill": "rate-text-v2",
+    "backend": "subscription",
+    "model": "claude-opus-5-5",
+    "prompt_sha256": "fb6686f2b65cd9f7a2a5d432f71061fda86d9c7eecf6c3a5d584aa4047cd52db",
+    "started_at": "2026-12-06T00:16:48.961352+00:00",
+    "runtime_s": 24.25,
+    "usage": {
+     "input_tokens": 2,
+     "cache_creation_input_tokens": 7330,
+     "cache_read_input_tokens": 0,
+     "output_tokens": 2516,
+     "output_tokens_details": {
+      "thinking_tokens": 1200
+     },
+     "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+     },
+     "service_tier": "standard",
+     "cache_creation": {
+      "ephemeral_1h_input_tokens": 7330,
+      "ephemeral_5m_input_tokens": 0
+     },
+     "inference_geo": "global",
+     "iterations": [
+      {
+       "input_tokens": 2,
+       "output_tokens": 2516,
+       "cache_read_input_tokens": 0,
+       "cache_creation_input_tokens": 7330,
+       "cache_creation": {
+        "ephemeral_5m_input_tokens": 0,
+        "ephemeral_1h_input_tokens": 7330
+       },
+       "type": "message"
+      }
+     ],
+     "speed": "standard",
+     "fallback_credit": null
+    },
+    "cost_usd": null,
+    "resolved_model": "claude-opus-5-5",
+    "json_schema_enforced": true,
+    "attempts": 1,
+    "retried_errors": [],
+    "json_schema_sha256": "2dfd7945151931dcde2ba49591ff0fc97b266d953eae370837c3d031ec28df2c"
+   }
+  }
+ ]
+}

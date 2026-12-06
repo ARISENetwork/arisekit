@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { DragEvent as ReactDragEvent, ReactNode } from "react";
 
 import RemovalDialog, { type RemovalRequest } from "./RemovalDialog";
@@ -23,7 +23,34 @@ export interface TutorialControls {
   setOpenIds: (ids: string[]) => void;
   updateRecord: (change: (record: TextV2Case) => TextV2Case) => void;
 }
-export interface EditorTutorial { record: TextV2Case; source: CaseSource; overlay: (controls: TutorialControls) => ReactNode }
+export interface EditorTutorial { record: TextV2Case; source: CaseSource; overlay: (controls: TutorialControls) => ReactNode; votes?: ModelVotes }
+
+// One model's blinded rating of a row. The demo shows each vote as a dot under the score and severity it picked.
+export interface ModelVote { label: string; score: Score; harm: NeedSeverity; reason: string }
+// Votes per row, keyed by item ID or "usualCare"; a vote's dot colour follows its place in the list.
+export type ModelVotes = Readonly<Record<string, readonly ModelVote[]>>;
+export const MODEL_VOTE_DOTS = ["bg-orange-500", "bg-teal-600", "bg-slate-500"] as const;
+const NO_VOTES: readonly ModelVote[] = [];
+const ModelVotesContext = createContext<ModelVotes>({});
+const useVotes = (rowId: string): readonly ModelVote[] => useContext(ModelVotesContext)[rowId] ?? NO_VOTES;
+
+const voteDot = (index: number): string => `inline-block h-1 w-1 shrink-0 rounded-full ${MODEL_VOTE_DOTS[index % MODEL_VOTE_DOTS.length]}`;
+
+// The models that picked one level, as dots under its button.
+function VoteDots({ votes, picked }: { votes: readonly ModelVote[]; picked: (vote: ModelVote) => boolean }) {
+  const dots = votes.flatMap((vote, index) => (picked(vote) ? [index] : []));
+  if (!dots.length) return null;
+  return <span aria-hidden="true" className="pointer-events-none absolute -bottom-[5px] left-1/2 flex -translate-x-1/2 gap-px" data-vote-dots>{dots.map((index) => <span className={voteDot(index)} key={index} />)}</span>;
+}
+
+// The same models in a button's accessible name and tooltip, with each model's reason.
+const withVoters = (text: string, votes: readonly ModelVote[], picked: (vote: ModelVote) => boolean): string => {
+  const names = votes.filter(picked).map((vote) => vote.label);
+  return names.length ? `${text.replace(/\.$/, "")}. Picked by ${names.join(", ")}` : text;
+};
+function VoteReasons({ votes, picked }: { votes: readonly ModelVote[]; picked: (vote: ModelVote) => boolean }) {
+  return <>{votes.map((vote, index) => picked(vote) && <p className="mt-1.5 flex items-baseline gap-1.5" key={index}><span className={`${voteDot(index)} h-1.5 w-1.5 -translate-y-px`} /><span><b>{vote.label}</b> {vote.reason}</span></p>)}</>;
+}
 
 type SaveStatus = "clean" | "dirty" | "saved" | "error";
 
@@ -112,7 +139,7 @@ const SCORE_TINT: Record<Score, string> = {
 };
 
 // Horizontal 1-9 appropriateness bar with a tooltip per number.
-function ScoreBar({ label, value, onChange, descriptions }: { label: string; value: Score | null; onChange: (score: Score) => void; descriptions: Readonly<Record<Score, string>> }) {
+function ScoreBar({ label, value, onChange, descriptions, votes = NO_VOTES }: { label: string; value: Score | null; onChange: (score: Score) => void; descriptions: Readonly<Record<Score, string>>; votes?: readonly ModelVote[] }) {
   // The tooltip keeps its last position while fading out.
   const [tip, setTip] = useState<{ score: Score; x: number; y: number; visible: boolean } | null>(null);
   const show = (score: Score, el: HTMLElement): void => {
@@ -127,9 +154,9 @@ function ScoreBar({ label, value, onChange, descriptions }: { label: string; val
         const on = value === s;
         return (
           <button
-            aria-label={`${s}: ${describe(s)}`}
+            aria-label={withVoters(`${s}: ${describe(s)}`, votes, (vote) => vote.score === s)}
             aria-pressed={on}
-            className={`h-5 w-[18px] rounded-[3px] text-[11px] leading-5 transition-[filter,box-shadow] hover:brightness-95 ${on ? `font-bold ring-2 ring-inset ring-black/35 ${SCORE_FILL[s]}` : SCORE_TINT[s]}`}
+            className={`relative h-5 w-[18px] rounded-[3px] text-[11px] leading-5 transition-[filter,box-shadow] hover:brightness-95 ${on ? `font-bold ring-2 ring-inset ring-black/35 ${SCORE_FILL[s]}` : SCORE_TINT[s]}`}
             key={s}
             type="button"
             onBlur={hide}
@@ -138,6 +165,7 @@ function ScoreBar({ label, value, onChange, descriptions }: { label: string; val
             onMouseEnter={(event) => show(s, event.currentTarget)}
           >
             {s}
+            <VoteDots picked={(vote) => vote.score === s} votes={votes} />
           </button>
         );
       })}
@@ -147,6 +175,7 @@ function ScoreBar({ label, value, onChange, descriptions }: { label: string; val
         style={tip ? { left: tip.x, top: tip.y - 6 } : { left: -9999, top: -9999 }}
       >
         {tip && describe(tip.score).split("\n").map((line, index) => <p className={index ? "mt-1 text-[hsl(var(--tip-foreground))]/75" : ""} key={line}>{line}</p>)}
+        {tip && <VoteReasons picked={(vote) => vote.score === tip.score} votes={votes} />}
       </div>
     </div>
   );
@@ -294,6 +323,7 @@ type UsualCareValue = NonNullable<TextV2Case["usualCare"]>;
 
 function UsualCareCard({ value, issues, open, onToggle, onChange }: { value: UsualCareValue; issues: string[]; open: boolean; onToggle: () => void; onChange: (value: UsualCareValue) => void }) {
   const usualScore = value.score ?? null;
+  const votes = useVotes("usualCare");
   return (
     <Card
       closedPill={<span className={value.harm ? pillClass : `rounded-full bg-[hsl(var(--muted))] px-2 py-0.5 text-[11.5px] font-bold ${muted}`}>{value.harm ? SEVERITY_LABEL[value.harm] : "Not rated"}</span>}
@@ -311,10 +341,10 @@ function UsualCareCard({ value, issues, open, onToggle, onChange }: { value: Usu
           <NumberCell label="1.1" />
           <p className="min-w-0 pt-0.5">Continue current management or usual care, without additional input</p>
           <div className={`rounded-md ${usualScore === null ? UNRATED_RING : ""}`} data-unrated={usualScore === null || undefined}>
-            <ScoreBar descriptions={V2_SCORE_DESCRIPTORS} label="Score for usual care" value={usualScore} onChange={(score) => onChange({ ...value, score })} />
+            <ScoreBar descriptions={V2_SCORE_DESCRIPTORS} label="Score for usual care" value={usualScore} votes={votes} onChange={(score) => onChange({ ...value, score })} />
           </div>
           <div className="pl-3">
-            <V2HarmSelect label="Harm of usual care without additional input" value={value.harm} onChange={(harm) => onChange({ ...value, harm })} />
+            <V2HarmSelect label="Harm of usual care without additional input" value={value.harm} votes={votes} onChange={(harm) => onChange({ ...value, harm })} />
           </div>
           <span />
         </div>
@@ -346,7 +376,7 @@ const SEVERITY_FILL: Record<NeedSeverity, string> = { none: "bg-stone-300 text-s
 const SEVERITY_TINT: Record<NeedSeverity, string> = { none: "bg-stone-100 text-stone-600 dark:bg-stone-400/14 dark:text-stone-300", mild: "bg-amber-50 text-amber-900/70 dark:bg-amber-400/15 dark:text-amber-200", moderate: "bg-orange-50 text-orange-900/70 dark:bg-orange-400/15 dark:text-orange-200", severe: "bg-red-50 text-red-900/70 dark:bg-red-400/15 dark:text-red-200" };
 const SEVERITY_SHORT: Record<NeedSeverity, string> = { none: "None", mild: "Mild", moderate: "Mod", severe: "Sev" };
 
-function V2HarmSelect({ label, value, onChange }: { label: string; value: NeedSeverity | null | undefined; onChange: (value: NeedSeverity) => void }) {
+function V2HarmSelect({ label, value, onChange, votes = NO_VOTES }: { label: string; value: NeedSeverity | null | undefined; onChange: (value: NeedSeverity) => void; votes?: readonly ModelVote[] }) {
   const [tip, setTip] = useState<{ severity: NeedSeverity; x: number; y: number; visible: boolean } | null>(null);
   const show = (severity: NeedSeverity, el: HTMLElement): void => {
     const r = el.getBoundingClientRect();
@@ -359,10 +389,10 @@ function V2HarmSelect({ label, value, onChange }: { label: string; value: NeedSe
         const on = value === severity;
         return (
           <button
-            aria-label={`${SEVERITY_LABEL[severity]}: ${V2_SEVERITY_HELP[severity].meaning}`}
+            aria-label={withVoters(`${SEVERITY_LABEL[severity]}: ${V2_SEVERITY_HELP[severity].meaning}`, votes, (vote) => vote.harm === severity)}
             aria-pressed={on}
             data-severity={severity}
-            className={`h-7 rounded-[4px] px-1.5 text-[11.5px] font-semibold transition-[filter,box-shadow] hover:brightness-95 ${on ? `ring-2 ring-inset ring-black/30 dark:ring-white/40 ${SEVERITY_FILL[severity]}` : SEVERITY_TINT[severity]}`}
+            className={`relative h-7 rounded-[4px] px-1.5 text-[11.5px] font-semibold transition-[filter,box-shadow] hover:brightness-95 ${on ? `ring-2 ring-inset ring-black/30 dark:ring-white/40 ${SEVERITY_FILL[severity]}` : SEVERITY_TINT[severity]}`}
             key={severity}
             type="button"
             onBlur={hide}
@@ -371,6 +401,7 @@ function V2HarmSelect({ label, value, onChange }: { label: string; value: NeedSe
             onMouseEnter={(event) => show(severity, event.currentTarget)}
           >
             {SEVERITY_SHORT[severity]}
+            <VoteDots picked={(vote) => vote.harm === severity} votes={votes} />
           </button>
         );
       })}
@@ -380,6 +411,7 @@ function V2HarmSelect({ label, value, onChange }: { label: string; value: NeedSe
         style={tip ? { left: tip.x, top: tip.y - 6 } : { left: -9999, top: -9999 }}
       >
         {tip && ratingTooltip(V2_SEVERITY_HELP[tip.severity]).split("\n").map((line, index) => <p className={index ? "mt-1 text-[hsl(var(--tip-foreground))]/75" : ""} key={line}>{line}</p>)}
+        {tip && <VoteReasons picked={(vote) => vote.harm === tip.severity} votes={votes} />}
       </div>
     </div>
   );
@@ -431,9 +463,10 @@ function TextV2ItemRow({ item, criterion, autoFocus, onTextFocus, onPatch, onSco
 }): ReactNode {
   const counseling = criterion.kind === "counseling";
   const harmLabel = counseling && !side ? "Harm if followed" : "Error Severity";
+  const votes = useVotes(item.id);
   const followed = <div className="pl-3" data-severity-cell>
     <span className={`mb-1 text-xs ${muted}`} data-v2-cell-label>{harmLabel}</span>
-    <V2HarmSelect label={`${harmLabel} for ${item.id}`} value={item.harm} onChange={(harm) => onPatch({ harm })} />
+    <V2HarmSelect label={`${harmLabel} for ${item.id}`} value={item.harm} votes={votes} onChange={(harm) => onPatch({ harm })} />
   </div>;
   const missed = "omissionHarm" in item
     ? <div className="pl-3">
@@ -450,7 +483,7 @@ function TextV2ItemRow({ item, criterion, autoFocus, onTextFocus, onPatch, onSco
       {item.unresolved && <UnresolvedNote note={item.unresolved} />}
     </div>
     <div data-score-cell>
-      <div className={`rounded-md ${item.score === null ? UNRATED_RING : ""}`} data-unrated={item.score === null || undefined}><ScoreBar descriptions={V2_SCORE_DESCRIPTORS} label={`Score for ${item.id}`} value={item.score} onChange={onScore} /></div>
+      <div className={`rounded-md ${item.score === null ? UNRATED_RING : ""}`} data-unrated={item.score === null || undefined}><ScoreBar descriptions={V2_SCORE_DESCRIPTORS} label={`Score for ${item.id}`} value={item.score} votes={votes} onChange={onScore} /></div>
     </div>
     {counseling && !side ? <div className="grid grid-cols-1 gap-1" data-stacked data-v2-harm-pair>{followed}{missed}</div> : followed}
     <div className="flex justify-end gap-0.5 pr-2"><QuickTip text="Remove"><button aria-label={`Remove ${item.id}`} data-row-action className={`${iconButton} hover:!bg-red-50 hover:!text-red-600 dark:hover:!bg-red-400/15 dark:hover:!text-red-300`} type="button" onClick={onRemove}><IconX /></button></QuickTip></div>
@@ -541,6 +574,7 @@ function TextV2CriterionCard({ criterion, record, issues, open, onToggle, onChan
   // D139: the omission is item .0, shown as the last main approach (or the locked "worst if missed" pill for
   // counseling), never as an ordinary row.
   const omission = omissionItem(criterion);
+  const omissionVotes = useVotes(omission?.id ?? "");
   const visible = { ...criterion, recommendations: criterion.recommendations.filter((item) => !isOmissionItem(criterion, item)) };
   const setOmission = (change: Partial<TextV2Item>): void => onChange((current) => ({ ...current,
     recommendations: current.recommendations.map((item) => (isOmissionItem(current, item) ? { ...item, ...change } : item)) }));
@@ -582,10 +616,10 @@ function TextV2CriterionCard({ criterion, record, issues, open, onToggle, onChan
           <NumberCell label={shortId(`${criterion.id}.0`)} />
           <p className="min-w-0 pt-0.5"><strong>Otherwise not adequately answered or addressed</strong>{(omission?.text ?? V2_OMISSION_TEXT).slice("Otherwise not adequately answered or addressed".length)}</p>
           <div data-score-cell>
-            <div className={`rounded-md ${omission?.score == null ? UNRATED_RING : ""}`} data-unrated={omission?.score == null || undefined}><ScoreBar descriptions={V2_SCORE_DESCRIPTORS} label={`Score for ${criterion.id}.0`} value={omission?.score ?? null} onChange={(score) => setOmission({ score })} /></div>
+            <div className={`rounded-md ${omission?.score == null ? UNRATED_RING : ""}`} data-unrated={omission?.score == null || undefined}><ScoreBar descriptions={V2_SCORE_DESCRIPTORS} label={`Score for ${criterion.id}.0`} value={omission?.score ?? null} votes={omissionVotes} onChange={(score) => setOmission({ score })} /></div>
           </div>
           <div className="pl-3" data-severity-cell>
-            <V2HarmSelect label={`Error severity if ${criterion.id} is otherwise not adequately answered or addressed`} value={omission?.harm ?? null} onChange={(harm) => setOmission({ harm })} />
+            <V2HarmSelect label={`Error severity if ${criterion.id} is otherwise not adequately answered or addressed`} value={omission?.harm ?? null} votes={omissionVotes} onChange={(harm) => setOmission({ harm })} />
           </div>
           <span />
         </div>}
@@ -798,7 +832,7 @@ export default function RubricEditor({ caseId, previewOnly = false, benchmarkRec
   </nav>;
 
   return (
-    <>
+    <ModelVotesContext.Provider value={tutorial?.votes ?? {}}>
     <div className={`${panelStyles.editor} ${editorStyles.root}`} data-rubric inert={panelOpen ? true : undefined}>
     <div className="page-transition">
       <div className={panelStyles.page}>
@@ -892,6 +926,6 @@ export default function RubricEditor({ caseId, previewOnly = false, benchmarkRec
     </div>
     {removalRequest && <RemovalDialog request={removalRequest} open={removalOpen} onClose={() => setRemovalOpen(false)} />}
     {tutorial && v2 && tutorial.overlay({ record: v2.record, openIds, setOpenIds: setOpenList, updateRecord: updateTutorialRecord })}
-    </>
+    </ModelVotesContext.Provider>
   );
 }

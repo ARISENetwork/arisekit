@@ -63,6 +63,10 @@
   .demo-dialog-actions { grid-template-columns: 1fr; }
 }
 
+.demo-legend { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .75rem; color: hsl(var(--muted-foreground)); font-size: .8125rem; cursor: help; }
+.demo-legend span { display: inline-flex; align-items: center; gap: .3rem; color: hsl(var(--foreground)); }
+.demo-legend i { display: inline-block; width: .5rem; height: .5rem; border-radius: 999px; }
+
 .demo-back {
   color: hsl(var(--muted-foreground));
   font-size: .875rem;
