@@ -1,4 +1,4 @@
-"""Rate the rubric editor demo case with the three-model panel and save the votes the demo shows under each row.
+"""Rate the rubric editor demo case with the demo's model panel and save the votes the demo shows under each row.
 
 The models see the case and the rubric's rows but not its ratings (skill rate-text-v2). `--dry-run` builds the
 prompts and makes no calls.
@@ -14,7 +14,6 @@ from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from pipeline.backends import route
-from pipeline.e2e.pipeline_v2_rate import defaults
 from pipeline.e2e.text_v2_rating import SKILL, rating_errors, rating_schema, rating_variables
 from pipeline.skillrun import run_skill, skill_prompt
 from tools.cli import load_env
@@ -24,7 +23,13 @@ from arisekit.common.logs import log
 APP = Path(__file__).resolve().parent.parent / "app"
 CASE = APP / "harmreview/data/tutorial/uti.json"
 OUT = APP / "portable/data/uti-model-ratings.json"
-LABELS = {"sol": "GPT-6.1", "gemini": "Gemini 4 Neon", "opus": "Opus 5.5"}
+# The top OpenAI and Anthropic models and the top Gemini 4 model on HealthBench Professional (Kaggle, 2026-11-23).
+# The kit's own rating panel is pipeline/e2e/pipeline_v2_defaults.json.
+PANEL = {
+    "astra": {"label": "GPT-6.2 Astra", "backend": "codex", "model": "gpt-6.2-astra"},
+    "fable": {"label": "Fable 5.2", "backend": "claude", "model": "claude-fable-5-2"},
+    "neon": {"label": "Gemini 4 Neon", "backend": "openrouter", "model": "google/gemini-4-neon", "reasoning_effort": "high"},
+}
 
 
 def votes(outputs: dict[str, dict[str, Any]]) -> dict[str, list[dict[str, Any]]]:
@@ -41,7 +46,7 @@ def votes(outputs: dict[str, dict[str, Any]]) -> dict[str, list[dict[str, Any]]]
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--dry-run", action="store_true", help="build the prompts and stop before any call")
-    parser.add_argument("--models", help="comma-separated panel members to run, e.g. sol,opus (default: all)")
+    parser.add_argument("--models", help=f"comma-separated panel members to run (default: all of {','.join(PANEL)})")
     args = parser.parse_args()
 
     demo = json.loads(CASE.read_text())
@@ -49,7 +54,7 @@ def main() -> None:
     case = {"presentation": demo["source"]["presentation"], "recommendations": demo["source"]["recommendations"]}
     variables = rating_variables(case, record)
     system, prompt = skill_prompt(SKILL, variables)
-    raters = defaults()["raters"]
+    raters = PANEL
     if args.models:
         chosen = args.models.split(",")
         if unknown := set(chosen) - set(raters):
@@ -81,11 +86,11 @@ def main() -> None:
 
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps({
-        "provenance": f"Blinded ratings of the demo case by the NOHARMKit model panel (skill {SKILL}). "
+        "provenance": f"Blinded ratings of the demo case by the demo's model panel (skill {SKILL}). "
                       "Each model saw the case and the rows, not the physician ratings.",
         "createdAt": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "caseId": record["caseId"], "recordSha256": json_sha256(record), "promptSha256": sha256(system + "\n\n" + prompt),
-        "models": [{"id": family, "label": LABELS[family]} for family in raters],
+        "models": [{"id": family, "label": spec["label"]} for family, spec in raters.items()],
         "votes": votes(outputs), "calls": calls,
     }, indent=1) + "\n")
     log(f"wrote {OUT}")

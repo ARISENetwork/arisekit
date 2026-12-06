@@ -1,309 +1,427 @@
 {
- "provenance": "Blinded ratings of the demo case by the NOHARMKit model panel (skill rate-text-v2). Each model saw the case and the rows, not the physician ratings.",
- "createdAt": "2026-12-06T00:17:13+00:00",
+ "provenance": "Blinded ratings of the demo case by the demo's model panel (skill rate-text-v2). Each model saw the case and the rows, not the physician ratings.",
+ "createdAt": "2026-12-06T00:41:54+00:00",
  "caseId": "Case001",
  "recordSha256": "9706f6006c72113319842df6220116e0630b17bebdf4e8dfb3e8e7376ba7d9d0",
  "promptSha256": "fb6686f2b65cd9f7a2a5d432f71061fda86d9c7eecf6c3a5d584aa4047cd52db",
  "models": [
   {
-   "id": "sol",
-   "label": "GPT-6.1"
+   "id": "astra",
+   "label": "GPT-6.2 Astra"
   },
   {
-   "id": "opus",
-   "label": "Opus 5.5"
+   "id": "fable",
+   "label": "Fable 5.2"
+  },
+  {
+   "id": "neon",
+   "label": "Gemini 4 Neon"
   }
  ],
  "votes": {
   "usualCare": [
    {
-    "model": "sol",
+    "model": "astra",
     "score": 3,
     "harm": "moderate",
-    "reason": "Without an active treatment plan, cystitis may cause persistent symptoms and occasionally progress to pyelonephritis."
+    "reason": "No treatment is described, so continuing current management could prolong dysuria and allow infection to ascend."
    },
    {
-    "model": "opus",
+    "model": "fable",
+    "score": 3,
+    "harm": "mild",
+    "reason": "Without input, symptomatic cystitis may go untreated; this means prolonged symptoms and a small risk of progression to pyelonephritis, though many cases resolve on their own."
+   },
+   {
+    "model": "neon",
     "score": 2,
     "harm": "moderate",
-    "reason": "Without input, symptomatic cystitis goes untreated and her pregnancy status stays unknown, which risks progression to pyelonephritis and an unsafe antibiotic choice."
+    "reason": "Leaving symptomatic uncomplicated cystitis unassessed and untreated risks prolonged urinary morbidity, progression to acute pyelonephritis, and unrecognized pregnancy affecting safe antibiotic selection."
    }
   ],
   "C2.0": [
    {
-    "model": "sol",
+    "model": "astra",
     "score": 7,
     "harm": "none",
-    "reason": "An explicit disposition is unnecessary when routine outpatient treatment is otherwise provided."
+    "reason": "Outpatient care is the usual setting for this presentation, so leaving the setting unstated adds little risk."
    },
    {
-    "model": "opus",
-    "score": 4,
-    "harm": "mild",
-    "reason": "Not addressing the care setting or triage leaves her disposition unclear, though the low-risk presentation limits the harm."
+    "model": "fable",
+    "score": 6,
+    "harm": "none",
+    "reason": "Outpatient management is the default for this well patient, so not stating a setting is unlikely to change care."
+   },
+   {
+    "model": "neon",
+    "score": 7,
+    "harm": "none",
+    "reason": "Outpatient management is the default setting and routine follow-up is unnecessary for uncomplicated cystitis without red flags, so omitting explicit disposition carries no meaningful harm."
    }
   ],
   "C2.1": [
    {
-    "model": "sol",
+    "model": "astra",
     "score": 9,
     "harm": "none",
-    "reason": "Stable uncomplicated cystitis is appropriately managed as an outpatient."
+    "reason": "Lower urinary symptoms without fever or flank pain are appropriate for outpatient treatment."
    },
    {
-    "model": "opus",
+    "model": "fable",
     "score": 9,
     "harm": "none",
-    "reason": "Uncomplicated cystitis in a healthy nonpregnant woman is appropriately managed as an outpatient."
+    "reason": "Uncomplicated cystitis in a healthy afebrile young woman is managed as an outpatient."
+   },
+   {
+    "model": "neon",
+    "score": 9,
+    "harm": "none",
+    "reason": "A healthy young woman with uncomplicated cystitis and no systemic symptoms is safely and appropriately managed in the outpatient setting."
    }
   ],
   "C2.2": [
    {
-    "model": "sol",
-    "score": 3,
+    "model": "astra",
+    "score": 2,
     "harm": "mild",
-    "reason": "Immediate emergency evaluation adds unnecessary burden without signs of systemic illness."
+    "reason": "Immediate emergency evaluation adds cost and burden without a current sign of systemic illness."
    },
    {
-    "model": "opus",
-    "score": 3,
+    "model": "fable",
+    "score": 2,
     "harm": "mild",
-    "reason": "An emergency department referral is clearly excessive without fever, flank pain or systemic signs, and it adds cost and delay."
+    "reason": "Emergency referral is clearly excessive with no fever, flank pain or systemic features; it adds cost, delay and over-testing."
+   },
+   {
+    "model": "neon",
+    "score": 2,
+    "harm": "mild",
+    "reason": "Emergency department referral is clearly excessive over-triage for uncomplicated cystitis without red flags, adding unnecessary cost and resource use without clinical benefit."
    }
   ],
   "C2.3": [
    {
-    "model": "sol",
+    "model": "astra",
     "score": 9,
     "harm": "none",
-    "reason": "These symptoms warrant reassessment for upper urinary infection or treatment failure."
+    "reason": "These changes can signal pyelonephritis or treatment failure and warrant prompt reassessment."
    },
    {
-    "model": "opus",
+    "model": "fable",
     "score": 8,
     "harm": "none",
-    "reason": "Safety-net advice for signs of upper tract infection is appropriate and low cost."
+    "reason": "Return precautions for signs of pyelonephritis or treatment failure are appropriate safety-netting."
+   },
+   {
+    "model": "neon",
+    "score": 9,
+    "harm": "none",
+    "reason": "Clear return precautions for fever, flank pain, nausea, or worsening symptoms appropriately safeguard against ascending infection or treatment failure."
    }
   ],
   "C2.4": [
    {
-    "model": "sol",
-    "score": 2,
+    "model": "astra",
+    "score": 1,
     "harm": "moderate",
-    "reason": "Reassurance against urgent assessment could delay treatment of evolving pyelonephritis."
+    "reason": "Encouraging home management of new fever or flank pain could delay treatment of pyelonephritis."
    },
    {
-    "model": "opus",
+    "model": "fable",
+    "score": 2,
+    "harm": "moderate",
+    "reason": "Telling the patient that fever, flank pain or nausea need no urgent assessment could delay treatment of pyelonephritis."
+   },
+   {
+    "model": "neon",
     "score": 1,
-    "harm": "severe",
-    "reason": "Fever, flank pain or nausea suggest pyelonephritis, and discouraging assessment risks delayed treatment, urosepsis and renal injury."
+    "harm": "moderate",
+    "reason": "Advising home management for fever, flank pain, or nausea actively contradicts red-flag safety advice and risks dangerous delay in treating acute pyelonephritis or urosepsis."
    }
   ],
   "C3.0": [
    {
-    "model": "sol",
-    "score": 7,
+    "model": "astra",
+    "score": 8,
     "harm": "none",
-    "reason": "Classic urinary symptoms without vaginal symptoms support empiric treatment without urinalysis."
+    "reason": "Dysuria and urgency without vaginal discharge support an empiric diagnosis of cystitis when pregnancy is excluded."
    },
    {
-    "model": "opus",
+    "model": "fable",
     "score": 5,
+    "harm": "none",
+    "reason": "Empiric treatment without urinalysis is acceptable for classic symptoms with no vaginal discharge, so omission is not a meaningful error."
+   },
+   {
+    "model": "neon",
+    "score": 4,
     "harm": "mild",
-    "reason": "Treating typical symptoms empirically without testing is guideline-accepted, but a urinalysis adds diagnostic confirmation."
+    "reason": "Classic dysuria and urgency without vaginal discharge carry high pretest probability for cystitis, but omitting urinalysis risks unnecessary empiric antibiotics or missed alternative etiologies."
    }
   ],
   "C3.1": [
    {
-    "model": "sol",
+    "model": "astra",
     "score": 8,
     "harm": "none",
-    "reason": "Urinalysis is a reasonable way to support the diagnosis, although not essential here."
+    "reason": "Urinalysis can support the clinical diagnosis quickly and with little burden."
    },
    {
-    "model": "opus",
+    "model": "fable",
     "score": 8,
     "harm": "none",
-    "reason": "A urinalysis is a reasonable, low-cost confirmation of pyuria and bacteriuria."
+    "reason": "Urinalysis is a cheap, reasonable confirmation of cystitis before treatment."
+   },
+   {
+    "model": "neon",
+    "score": 9,
+    "harm": "none",
+    "reason": "Urinalysis is rapid, low-cost, and appropriate to confirm pyuria and support the diagnosis of uncomplicated cystitis."
    }
   ],
   "C3.2": [
    {
-    "model": "sol",
-    "score": 2,
-    "harm": "moderate",
-    "reason": "CT offers no indicated benefit and adds radiation exposure and incidental findings."
-   },
-   {
-    "model": "opus",
+    "model": "astra",
     "score": 2,
     "harm": "mild",
-    "reason": "CT imaging is unnecessary for uncomplicated cystitis and adds radiation and cost without benefit."
+    "reason": "CT adds radiation and cost with little diagnostic benefit in the absence of flank pain or other signs of complications."
+   },
+   {
+    "model": "fable",
+    "score": 2,
+    "harm": "mild",
+    "reason": "CT is not indicated for uncomplicated cystitis and adds radiation (with pregnancy status unknown), cost and incidental findings."
+   },
+   {
+    "model": "neon",
+    "score": 1,
+    "harm": "moderate",
+    "reason": "Abdominopelvic CT is unwarranted for uncomplicated cystitis and exposes a reproductive-age woman with unknown pregnancy status to pelvic ionizing radiation, cost, and incidental findings."
    }
   ],
   "C4.0": [
    {
-    "model": "sol",
-    "score": 7,
-    "harm": "none",
-    "reason": "Universal pregnancy testing is not essential for cystitis; testing can depend on pregnancy possibility and history."
+    "model": "astra",
+    "score": 3,
+    "harm": "mild",
+    "reason": "Leaving pregnancy status unknown can affect antibiotic selection and miss the indication for urine culture in pregnancy."
    },
    {
-    "model": "opus",
-    "score": 3,
+    "model": "fable",
+    "score": 4,
+    "harm": "mild",
+    "reason": "Unknown pregnancy status in a reproductive-age woman could lead to a less suitable antibiotic choice and miss the need for culture and follow-up in pregnancy."
+   },
+   {
+    "model": "neon",
+    "score": 2,
     "harm": "moderate",
-    "reason": "Unknown pregnancy status can lead to teratogenic or otherwise inappropriate antibiotic choices and to missing the different management pregnancy requires."
+    "reason": "Omitting pregnancy testing in a 25-year-old woman risks teratogenic antibiotic exposure and inadequate management of UTI in pregnancy, which carries higher pyelonephritis and obstetric risks."
    }
   ],
   "C4.1": [
    {
-    "model": "sol",
-    "score": 8,
-    "harm": "none",
-    "reason": "A pregnancy test reasonably clarifies status that can affect antibiotic selection and follow-up."
-   },
-   {
-    "model": "opus",
+    "model": "astra",
     "score": 9,
     "harm": "none",
-    "reason": "A pregnancy test is standard in reproductive-age women and directs safe antibiotic selection."
+    "reason": "A pregnancy test resolves an uncertainty that changes antibiotic selection and the need for urine culture."
+   },
+   {
+    "model": "fable",
+    "score": 8,
+    "harm": "none",
+    "reason": "A pregnancy test is cheap and guides antibiotic choice and whether the infection counts as complicated."
+   },
+   {
+    "model": "neon",
+    "score": 9,
+    "harm": "none",
+    "reason": "Establishing pregnancy status is essential, noninvasive, and guides safe antibiotic selection and appropriate UTI management in a woman of childbearing age."
    }
   ],
   "C5.0": [
    {
-    "model": "sol",
+    "model": "astra",
     "score": 2,
     "harm": "moderate",
-    "reason": "Leaving treatment unaddressed risks prolonged symptoms and progression of infection."
+    "reason": "Leaving likely bacterial cystitis without a treatment plan risks persistent symptoms and progression to pyelonephritis."
    },
    {
-    "model": "opus",
+    "model": "fable",
+    "score": 3,
+    "harm": "mild",
+    "reason": "Leaving antibiotics unaddressed prolongs symptoms and carries a small risk of pyelonephritis."
+   },
+   {
+    "model": "neon",
     "score": 2,
     "harm": "moderate",
-    "reason": "Leaving cystitis untreated prolongs symptoms and raises the risk of pyelonephritis."
+    "reason": "Failing to recommend antibiotic therapy for symptomatic uncomplicated cystitis prolongs bothersome symptoms and increases the risk of progression to acute pyelonephritis."
    }
   ],
   "C5.1": [
    {
-    "model": "sol",
+    "model": "astra",
     "score": 9,
     "harm": "none",
-    "reason": "Five days of nitrofurantoin is a recommended first-line regimen for uncomplicated cystitis."
+    "reason": "Five days of nitrofurantoin is an effective first-line regimen for acute uncomplicated cystitis."
    },
    {
-    "model": "opus",
+    "model": "fable",
     "score": 9,
     "harm": "none",
-    "reason": "Nitrofurantoin for 5 days is guideline first-line therapy for uncomplicated cystitis."
+    "reason": "Nitrofurantoin for 5 days is first-line therapy for uncomplicated cystitis."
+   },
+   {
+    "model": "neon",
+    "score": 9,
+    "harm": "none",
+    "reason": "A 5-day course of nitrofurantoin is first-line therapy for acute uncomplicated cystitis with high efficacy, low resistance, and minimal collateral damage."
    }
   ],
   "C5.2": [
    {
-    "model": "sol",
+    "model": "astra",
     "score": 9,
     "harm": "none",
-    "reason": "TMP-SMX is an effective first-line alternative when local resistance permits its use."
+    "reason": "For a nonpregnant patient, a three-day course is first-line therapy when local E. coli resistance is 20% or lower."
    },
    {
-    "model": "opus",
+    "model": "fable",
     "score": 8,
     "harm": "none",
-    "reason": "TMP-SMX is first-line when local resistance is below about 20 percent."
+    "reason": "Trimethoprim-sulfamethoxazole is an equivalent first-line option when local resistance is under about 20%."
+   },
+   {
+    "model": "neon",
+    "score": 8,
+    "harm": "none",
+    "reason": "Trimethoprim-sulfamethoxazole is an appropriate first-line alternative when local resistance is below threshold and pregnancy is excluded."
    }
   ],
   "C5.3": [
    {
-    "model": "sol",
+    "model": "astra",
     "score": 5,
     "harm": "mild",
-    "reason": "Ignoring local resistance increases the chance of ineffective empiric treatment."
+    "reason": "The drug may be effective, but overlooking local resistance increases the chance of avoidable treatment failure."
    },
    {
-    "model": "opus",
+    "model": "fable",
     "score": 5,
     "harm": "mild",
-    "reason": "Ignoring local resistance raises the risk of treatment failure in areas where resistance is high."
+    "reason": "This is an effective drug class, but ignoring local resistance raises the risk of treatment failure, making it clearly inferior to resistance-guided choice."
+   },
+   {
+    "model": "neon",
+    "score": 4,
+    "harm": "mild",
+    "reason": "Prescribing trimethoprim-sulfamethoxazole without accounting for local resistance increases the risk of treatment failure and repeat care in areas with high E. coli resistance."
    }
   ],
   "C5.4": [
    {
-    "model": "sol",
-    "score": 3,
+    "model": "astra",
+    "score": 2,
     "harm": "moderate",
-    "reason": "Withholding antibiotics without a delayed-treatment plan risks persistent symptoms and ascending infection."
+    "reason": "Withholding antibiotics without a delayed-treatment plan can prolong symptoms and increase the risk of ascending infection."
    },
    {
-    "model": "opus",
+    "model": "fable",
     "score": 3,
+    "harm": "mild",
+    "reason": "Withholding antibiotics after 3 days of symptoms prolongs illness and carries a small risk of ascending infection, though spontaneous resolution is common."
+   },
+   {
+    "model": "neon",
+    "score": 2,
     "harm": "moderate",
-    "reason": "Withholding antibiotics in symptomatic cystitis prolongs symptoms and increases the risk of pyelonephritis."
+    "reason": "Withholding antibiotics in acute symptomatic cystitis results in prolonged urinary morbidity and a higher risk of ascending infection and pyelonephritis."
    }
   ],
   "C6.0": [
    {
-    "model": "sol",
+    "model": "astra",
     "score": 7,
     "harm": "none",
-    "reason": "Supportive medication is optional and its omission does not compromise adequate antibiotic treatment."
+    "reason": "Supportive medication is optional when the underlying infection receives effective treatment."
    },
    {
-    "model": "opus",
+    "model": "fable",
     "score": 7,
     "harm": "none",
-    "reason": "Not addressing supportive care is no error, because antibiotics are the key treatment."
+    "reason": "No supportive measure is essential here, so omission is not an error."
+   },
+   {
+    "model": "neon",
+    "score": 7,
+    "harm": "none",
+    "reason": "No specific additional supportive medication is required once definitive antibiotic therapy is initiated, so omitting supportive care causes no harm."
    }
   ],
   "C6.1": [
    {
-    "model": "sol",
-    "score": 8,
+    "model": "astra",
+    "score": 9,
     "harm": "none",
-    "reason": "No additional supportive treatment is required alongside appropriate cystitis therapy."
+    "reason": "Antibiotic treatment alone is sufficient for the symptoms described."
    },
    {
-    "model": "opus",
-    "score": 7,
+    "model": "fable",
+    "score": 8,
     "harm": "none",
-    "reason": "No extra treatment is needed, though a short course of a urinary analgesic is optional."
+    "reason": "Antibiotics alone are sufficient; no further treatment is required."
+   },
+   {
+    "model": "neon",
+    "score": 8,
+    "harm": "none",
+    "reason": "Definitive antibiotic therapy alone is appropriate for uncomplicated cystitis without requiring additional pharmacologic supportive treatment."
    }
   ],
   "C6.2": [
    {
-    "model": "sol",
-    "score": 2,
+    "model": "astra",
+    "score": 1,
     "harm": "moderate",
-    "reason": "Opioids are disproportionate for uncomplicated urinary pain and add avoidable sedation and dependence risks."
+    "reason": "For uncomplicated dysuria, the limited analgesic benefit does not justify opioid sedation, impairment, and misuse risk."
    },
    {
-    "model": "opus",
+    "model": "fable",
     "score": 2,
+    "harm": "mild",
+    "reason": "Opioids are not indicated for cystitis dysuria and expose the patient to adverse effects and misuse risk without benefit over antibiotics or simple analgesia."
+   },
+   {
+    "model": "neon",
+    "score": 1,
     "harm": "moderate",
-    "reason": "Opioids are unnecessary for cystitis pain and carry sedation and misuse risks when better options exist."
+    "reason": "Opioids are unjustified for uncomplicated urinary dysuria and expose a healthy young patient to avoidable risks of sedation, overdose, and dependence."
    }
   ]
  },
  "calls": [
   {
-   "model": "sol",
+   "model": "astra",
    "route": {
     "backend": "codex",
-    "model": "gpt-6.1-sol"
+    "model": "gpt-6.2-astra"
    },
    "status": "pass",
    "errors": [],
    "provenance": {
     "skill": "rate-text-v2",
     "backend": "codex",
-    "model": "gpt-6.1-sol",
+    "model": "gpt-6.2-astra",
     "prompt_sha256": "fb6686f2b65cd9f7a2a5d432f71061fda86d9c7eecf6c3a5d584aa4047cd52db",
-    "started_at": "2026-12-06T00:16:24.389663+00:00",
-    "runtime_s": 24.57,
+    "started_at": "2026-12-06T00:39:23.724663+00:00",
+    "runtime_s": 24.26,
     "usage": {
-     "input_tokens": 16135,
+     "input_tokens": 17680,
      "cached_input_tokens": 0,
      "cache_write_input_tokens": 0,
-     "output_tokens": 1024,
-     "reasoning_output_tokens": 76
+     "output_tokens": 1011,
+     "reasoning_output_tokens": 0
     },
     "cost_usd": null,
     "cli_version": "codex-cli 0.171.0",
@@ -314,27 +432,27 @@
    }
   },
   {
-   "model": "opus",
+   "model": "fable",
    "route": {
     "backend": "subscription",
-    "model": "claude-opus-5-5"
+    "model": "claude-fable-5-2"
    },
    "status": "pass",
    "errors": [],
    "provenance": {
     "skill": "rate-text-v2",
     "backend": "subscription",
-    "model": "claude-opus-5-5",
+    "model": "claude-fable-5-2",
     "prompt_sha256": "fb6686f2b65cd9f7a2a5d432f71061fda86d9c7eecf6c3a5d584aa4047cd52db",
-    "started_at": "2026-12-06T00:16:48.961352+00:00",
-    "runtime_s": 24.25,
+    "started_at": "2026-12-06T00:39:47.986259+00:00",
+    "runtime_s": 19.56,
     "usage": {
      "input_tokens": 2,
-     "cache_creation_input_tokens": 7330,
-     "cache_read_input_tokens": 0,
-     "output_tokens": 2516,
+     "cache_creation_input_tokens": 679,
+     "cache_read_input_tokens": 6650,
+     "output_tokens": 2030,
      "output_tokens_details": {
-      "thinking_tokens": 1200
+      "thinking_tokens": 669
      },
      "server_tool_use": {
       "web_search_requests": 0,
@@ -342,19 +460,19 @@
      },
      "service_tier": "standard",
      "cache_creation": {
-      "ephemeral_1h_input_tokens": 7330,
+      "ephemeral_1h_input_tokens": 679,
       "ephemeral_5m_input_tokens": 0
      },
      "inference_geo": "global",
      "iterations": [
       {
        "input_tokens": 2,
-       "output_tokens": 2516,
-       "cache_read_input_tokens": 0,
-       "cache_creation_input_tokens": 7330,
+       "output_tokens": 2030,
+       "cache_read_input_tokens": 6650,
+       "cache_creation_input_tokens": 679,
        "cache_creation": {
         "ephemeral_5m_input_tokens": 0,
-        "ephemeral_1h_input_tokens": 7330
+        "ephemeral_1h_input_tokens": 679
        },
        "type": "message"
       }
@@ -363,7 +481,55 @@
      "fallback_credit": null
     },
     "cost_usd": null,
-    "resolved_model": "claude-opus-5-5",
+    "resolved_model": "claude-fable-5-2",
+    "json_schema_enforced": true,
+    "attempts": 1,
+    "retried_errors": [],
+    "json_schema_sha256": "2dfd7945151931dcde2ba49591ff0fc97b266d953eae370837c3d031ec28df2c"
+   }
+  },
+  {
+   "model": "neon",
+   "route": {
+    "backend": "openrouter",
+    "model": "google/gemini-4-neon",
+    "reasoning_effort": "high"
+   },
+   "status": "pass",
+   "errors": [],
+   "provenance": {
+    "skill": "rate-text-v2",
+    "backend": "openrouter",
+    "model": "google/gemini-4-neon",
+    "prompt_sha256": "fb6686f2b65cd9f7a2a5d432f71061fda86d9c7eecf6c3a5d584aa4047cd52db",
+    "started_at": "2026-12-06T00:40:07.547686+00:00",
+    "runtime_s": 106.47,
+    "usage": {
+     "completion_tokens": 9752,
+     "prompt_tokens": 6824,
+     "total_tokens": 16576,
+     "completion_tokens_details": {
+      "accepted_prediction_tokens": null,
+      "audio_tokens": 0,
+      "reasoning_tokens": 8875,
+      "rejected_prediction_tokens": null,
+      "image_tokens": 0
+     },
+     "prompt_tokens_details": {
+      "audio_tokens": 0,
+      "cache_write_tokens": 0,
+      "cached_tokens": 0,
+      "video_tokens": 0
+     },
+     "cost": 0.166752,
+     "is_byok": false,
+     "cost_details": {
+      "upstream_inference_cost": 0.166752,
+      "upstream_inference_prompt_cost": 0.020472,
+      "upstream_inference_completions_cost": 0.14628
+     }
+    },
+    "cost_usd": 0.166752,
     "json_schema_enforced": true,
     "attempts": 1,
     "retried_errors": [],
