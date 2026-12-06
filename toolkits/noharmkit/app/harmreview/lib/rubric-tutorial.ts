@@ -46,7 +46,7 @@ interface TutorialStep extends StepCopy {
 const row = (item: string): string => `[data-v2-item="${item}"]`;
 const zone = (name: "main" | "side"): string => `[data-v2-criterion="${FIRST}"] [data-role-zone="${name}"]`;
 const scoreButton = (item: string, score: Score): string => `${row(item)} [data-rating-bar] button[aria-label^="${score}:"]`;
-const severityMenu = (item: string): string => `${row(item)} [role="combobox"]`;
+const severityButton = (item: string, harm: NeedSeverity): string => `${row(item)} [data-severity-bar] button[data-severity="${harm}"]`;
 const hasScore = (state: TutorialState, item: string, score: Score): boolean => findItem(state.record, item)?.score === score;
 const hasHarm = (state: TutorialState, item: string, harm: NeedSeverity): boolean => findItem(state.record, item)?.harm === harm;
 
@@ -93,7 +93,7 @@ export const TUTORIAL_STEPS: readonly TutorialStep[] = [
       if (item?.harm != null && item.harm !== "none") return "For this example, pick None.";
       return null;
     },
-    cue: (state) => (hasScore(state, ADDED, 7) ? severityMenu(ADDED) : scoreButton(ADDED, 7)),
+    cue: (state) => (hasScore(state, ADDED, 7) ? severityButton(ADDED, "none") : scoreButton(ADDED, 7)),
   },
   {
     ...copy("move"),

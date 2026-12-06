@@ -1,5 +1,5 @@
 .root {
-  --rubric-columns: 72px minmax(240px, 1fr) 230px 204px 44px;
+  --rubric-columns: 72px minmax(240px, 1fr) 230px 168px 44px;
   min-width: 0;
   max-width: 100%;
 }
@@ -180,3 +180,6 @@
 @media (prefers-reduced-motion: reduce) {
   .disclosureButton { transition: none; }
 }
+
+/* Counseling rows stack their two harm bars, so each one names itself. */
+.root [data-stacked] [data-v2-cell-label] { display: block; }

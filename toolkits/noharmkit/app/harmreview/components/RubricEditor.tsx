@@ -8,7 +8,6 @@ import RubricPanel from "@/harmreview/components/RubricPanel";
 import editorStyles from "./RubricEditor.module.css";
 import panelStyles from "./RubricPanel.module.css";
 import CaseSourcePanel from "@/harmreview/components/CaseSourcePanel";
-import Dropdown from "@/harmreview/components/Dropdown";
 import { newTiming, recordEdit, recordInteraction, USUAL_CARE_QUESTION } from "@/harmreview/lib/rubric";
 import type { AuthoringTiming, NeedSeverity, Score } from "@/harmreview/lib/rubric";
 import { useReviewerId } from "@/harmreview/lib/reviewer-id";
@@ -34,7 +33,6 @@ const SCORES: Score[] = [1, 2, 3, 4, 5, 6, 7, 8, 9];
 
 const ROW_GRID = "grid";
 const muted = "text-[hsl(var(--muted-foreground))]";
-const smallSelect = "h-7 rounded-md border px-1.5 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-[hsl(var(--ring))]/40";
 // Neutral chip for adding rows and Decisions (design canvas Round 3, option C).
 const chipButton = "rounded border border-[hsl(var(--border))] bg-[hsl(var(--card))] px-2 py-0.5 text-[11px] font-semibold text-[hsl(var(--foreground))] transition-colors hover:border-[hsl(var(--primary))]/50 hover:bg-[hsl(var(--primary))]/5";
 // Every header button (Guide, Tutorial, Reset) shares this shape; the Guide is filled so reviewers notice it.
@@ -158,14 +156,17 @@ function ScoreBar({ label, value, onChange, descriptions }: { label: string; val
 const warnPanel = "border border-amber-200 bg-amber-50 px-3.5 py-2 text-[12.5px] text-amber-900 dark:border-amber-400/30 dark:bg-amber-400/10 dark:text-amber-200";
 const lockedPill = "inline-block whitespace-nowrap rounded-md px-2 py-0.5 text-xs font-semibold leading-5";
 
-// A harm cell's explanation, shown above it on hover or focus; it fades both ways
+// A w-64 tooltip is centred on its anchor; keep its centre far enough from the window edges that none of it is cut off.
+const tipX = (x: number): number => Math.min(Math.max(x, 136), window.innerWidth - 136);
+
+// A column heading's explanation, shown above it on hover or focus; it fades both ways
 // and keeps its last position while fading out, like the score bar's tooltip.
 function HoverTip({ text, children }: { text: string; children: (describedBy: string) => React.ReactNode }) {
   const id = useId();
   const [tip, setTip] = useState<{ x: number; y: number; visible: boolean } | null>(null);
   const show = (el: HTMLElement): void => {
     const r = el.getBoundingClientRect();
-    setTip({ x: r.left + r.width / 2, y: r.top, visible: true });
+    setTip({ x: tipX(r.left + r.width / 2), y: r.top, visible: true });
   };
   const hide = (): void => setTip((t) => t && { ...t, visible: false });
   return (
@@ -181,6 +182,12 @@ function HoverTip({ text, children }: { text: string; children: (describedBy: st
       </div>
     </div>
   );
+}
+
+// An Error Severity column heading whose explanation shows on hover or focus. It lives on the heading, not on each
+// cell, so it never stacks on top of a severity level's own tooltip (Wongvibulsin, 2026-11-10).
+function SeverityHeading({ text, help }: { text: string; help: string }) {
+  return <HoverTip text={help}>{(describedBy) => <span aria-describedby={describedBy} className="cursor-help underline decoration-dotted underline-offset-2" data-severity-cell tabIndex={0}>{text}</span>}</HoverTip>;
 }
 
 // A row's number cell: a fixed grip slot and a slot for the add-on button (both empty on rows that cannot move), then
@@ -297,7 +304,7 @@ function UsualCareCard({ value, issues, open, onToggle, onChange }: { value: Usu
           <span />
           <span />
           <span className="pl-3">Clinical Appropriateness</span>
-          <span className="pl-3">Error Severity</span>
+          <SeverityHeading help="How harmful is it if the patient just continues current care?" text="Error Severity" />
           <span />
         </div>
         <div data-row-grid className={`${ROW_GRID} items-start py-1.5 text-[13.5px]`}>
@@ -306,9 +313,9 @@ function UsualCareCard({ value, issues, open, onToggle, onChange }: { value: Usu
           <div className={`rounded-md ${usualScore === null ? UNRATED_RING : ""}`} data-unrated={usualScore === null || undefined}>
             <ScoreBar descriptions={V2_SCORE_DESCRIPTORS} label="Score for usual care" value={usualScore} onChange={(score) => onChange({ ...value, score })} />
           </div>
-          <HoverTip text="The error severity if the patient only continues current management. It caps the error severity of every unaddressed criterion.">{(describedBy) => <div aria-describedby={describedBy}>
+          <div className="pl-3">
             <V2HarmSelect label="Harm of usual care without additional input" value={value.harm} onChange={(harm) => onChange({ ...value, harm })} />
-          </div>}</HoverTip>
+          </div>
           <span />
         </div>
       </div>
@@ -333,27 +340,58 @@ function UnresolvedNote({ note }: { note: string }) {
   return <p className="mt-1 text-xs leading-5 text-amber-900 dark:text-amber-200" data-unresolved><span className={flagClass}>Unresolved</span> {note}</p>;
 }
 
-function V2HarmSelect({ label, value, onChange }: { label: string; value: NeedSeverity | null | undefined; onChange: (value: NeedSeverity | null) => void }) {
+// Error severity as one bar of four levels, like the appropriateness bar (chosen over a dropdown, 2026-11-10).
+// Moderate and Severe get their own hues so a row reads at a glance.
+const SEVERITY_FILL: Record<NeedSeverity, string> = { none: "bg-stone-300 text-stone-900", mild: "bg-amber-300 text-amber-950", moderate: "bg-orange-400 text-orange-950", severe: "bg-red-600 text-white" };
+const SEVERITY_TINT: Record<NeedSeverity, string> = { none: "bg-stone-100 text-stone-600 dark:bg-stone-400/14 dark:text-stone-300", mild: "bg-amber-50 text-amber-900/70 dark:bg-amber-400/15 dark:text-amber-200", moderate: "bg-orange-50 text-orange-900/70 dark:bg-orange-400/15 dark:text-orange-200", severe: "bg-red-50 text-red-900/70 dark:bg-red-400/15 dark:text-red-200" };
+const SEVERITY_SHORT: Record<NeedSeverity, string> = { none: "None", mild: "Mild", moderate: "Mod", severe: "Sev" };
+
+function V2HarmSelect({ label, value, onChange }: { label: string; value: NeedSeverity | null | undefined; onChange: (value: NeedSeverity) => void }) {
+  const [tip, setTip] = useState<{ severity: NeedSeverity; x: number; y: number; visible: boolean } | null>(null);
+  const show = (severity: NeedSeverity, el: HTMLElement): void => {
+    const r = el.getBoundingClientRect();
+    setTip({ severity, x: tipX(r.left + r.width / 2), y: r.top, visible: true });
+  };
+  const hide = (): void => setTip((t) => t && { ...t, visible: false });
   return (
-    <Dropdown
-      aria-label={label}
-      className={`${smallSelect} w-full ${value == null ? "border-amber-300 bg-amber-50 text-amber-900 dark:border-amber-400/50 dark:bg-amber-400/10 dark:text-amber-200" : `border-[hsl(var(--border))] ${harmTone(value)}`}`}
-      value={value ?? ""}
-      onChange={(event) => onChange(event.target.value ? event.target.value as NeedSeverity : null)}
-    >
-      {value == null && <option value="">Rate severity</option>}
-      {SEVERITIES.map((severity) => <option data-description={ratingTooltip(V2_SEVERITY_HELP[severity])} key={severity} value={severity}>{SEVERITY_LABEL[severity]}</option>)}
-    </Dropdown>
+    <div aria-label={label} className={`flex w-fit gap-0.5 rounded-md ${value == null ? UNRATED_RING : ""}`} data-severity-bar data-unrated={value == null || undefined} role="group" onMouseLeave={hide}>
+      {SEVERITIES.map((severity) => {
+        const on = value === severity;
+        return (
+          <button
+            aria-label={`${SEVERITY_LABEL[severity]}: ${V2_SEVERITY_HELP[severity].meaning}`}
+            aria-pressed={on}
+            data-severity={severity}
+            className={`h-7 rounded-[4px] px-1.5 text-[11.5px] font-semibold transition-[filter,box-shadow] hover:brightness-95 ${on ? `ring-2 ring-inset ring-black/30 dark:ring-white/40 ${SEVERITY_FILL[severity]}` : SEVERITY_TINT[severity]}`}
+            key={severity}
+            type="button"
+            onBlur={hide}
+            onClick={() => { hide(); onChange(severity); }}
+            onFocus={(event) => show(severity, event.currentTarget)}
+            onMouseEnter={(event) => show(severity, event.currentTarget)}
+          >
+            {SEVERITY_SHORT[severity]}
+          </button>
+        );
+      })}
+      <div
+        aria-hidden="true"
+        className={`pointer-events-none fixed z-50 w-64 -translate-x-1/2 -translate-y-full rounded-md bg-[hsl(var(--tip))] px-2.5 py-1.5 text-[11.5px] leading-snug text-[hsl(var(--tip-foreground))] shadow-lg transition-opacity duration-150 motion-reduce:transition-none ${tip?.visible ? "opacity-100" : "opacity-0"}`}
+        style={tip ? { left: tip.x, top: tip.y - 6 } : { left: -9999, top: -9999 }}
+      >
+        {tip && ratingTooltip(V2_SEVERITY_HELP[tip.severity]).split("\n").map((line, index) => <p className={index ? "mt-1 text-[hsl(var(--tip-foreground))]/75" : ""} key={line}>{line}</p>)}
+      </div>
+    </div>
   );
 }
 
-// An unrated score must be rated: the same amber as an unrated harm dropdown, outlined on all four sides.
+// An unrated score must be rated: the same amber as an unrated severity bar, outlined on all four sides.
 const UNRATED_RING = "ring-1 ring-amber-400 bg-amber-50 dark:bg-amber-400/10";
 
 // D142: harm columns rate error severity, measured against the best option for this patient.
-const V2_APPROACH_ERROR_HELP = "None for the best option, even if it carries inherent risk; an acceptable but inferior option can be Mild. Includes anything this approach leaves undone, such as a delay or a missed diagnosis.";
-const V2_ADDON_ERROR_HELP = "The error of adding this. None if it is harmless. Add-ons never count toward the criterion.";
-const V2_OMISSION_ERROR_HELP = "The error of leaving this criterion unaddressed. It may not exceed the error severity of usual care.";
+// One plain question per heading (David, 2026-11-11); the finer rules live in the Guide and the tutorial.
+const V2_APPROACH_ERROR_HELP = "How harmful is it to follow this plan instead of the best one? The best option is None, even if it has inherent risks.";
+const V2_ADDON_ERROR_HELP = "How harmful is it to add this? A harmless extra is None.";
 
 const V2_FOLLOWED_HELP = "Harm if a patient follows this plan, including what it leaves untreated.";
 const V2_MISSED_HELP = "Harm if this need is missed. It may not exceed the harm of usual care.";
@@ -393,16 +431,15 @@ function TextV2ItemRow({ item, criterion, autoFocus, onTextFocus, onPatch, onSco
 }): ReactNode {
   const counseling = criterion.kind === "counseling";
   const harmLabel = counseling && !side ? "Harm if followed" : "Error Severity";
-  const harmHelp = side ? V2_ADDON_ERROR_HELP : counseling ? V2_FOLLOWED_HELP : V2_APPROACH_ERROR_HELP;
-  const followed = <HoverTip text={harmHelp}>{(describedBy) => <div aria-describedby={describedBy} data-severity-cell>
+  const followed = <div className="pl-3" data-severity-cell>
     <span className={`mb-1 text-xs ${muted}`} data-v2-cell-label>{harmLabel}</span>
     <V2HarmSelect label={`${harmLabel} for ${item.id}`} value={item.harm} onChange={(harm) => onPatch({ harm })} />
-  </div>}</HoverTip>;
+  </div>;
   const missed = "omissionHarm" in item
-    ? <HoverTip text={V2_MISSED_HELP}>{(describedBy) => <div aria-describedby={describedBy}>
+    ? <div className="pl-3">
       <span className={`mb-1 text-xs ${muted}`} data-v2-cell-label>Harm if missed</span>
       <V2HarmSelect label={`Harm if ${item.id} is missed`} value={item.omissionHarm} onChange={(omissionHarm) => onPatch({ omissionHarm })} />
-    </div>}</HoverTip>
+    </div>
     : <p className={`pl-3 pt-1 text-xs ${muted}`} data-v2-not-required>{item.optional ? "Optional: not required" : item.score === null ? "Score first" : "Not required"}</p>;
   return <div data-row-grid data-v2-row data-v2-item={item.id} className={`${ROW_GRID} group/role cursor-grab items-start py-1.5 text-[13.5px] active:cursor-grabbing`}
     draggable onDragStart={(event) => { event.dataTransfer.setData("text/v2-item", item.id); event.dataTransfer.effectAllowed = "move"; setRowDragImage(event); }}>
@@ -415,7 +452,7 @@ function TextV2ItemRow({ item, criterion, autoFocus, onTextFocus, onPatch, onSco
     <div data-score-cell>
       <div className={`rounded-md ${item.score === null ? UNRATED_RING : ""}`} data-unrated={item.score === null || undefined}><ScoreBar descriptions={V2_SCORE_DESCRIPTORS} label={`Score for ${item.id}`} value={item.score} onChange={onScore} /></div>
     </div>
-    {counseling && !side ? <div className="grid grid-cols-2 gap-1" data-v2-harm-pair>{followed}{missed}</div> : followed}
+    {counseling && !side ? <div className="grid grid-cols-1 gap-1" data-stacked data-v2-harm-pair>{followed}{missed}</div> : followed}
     <div className="flex justify-end gap-0.5 pr-2"><QuickTip text="Remove"><button aria-label={`Remove ${item.id}`} data-row-action className={`${iconButton} hover:!bg-red-50 hover:!text-red-600 dark:hover:!bg-red-400/15 dark:hover:!text-red-300`} type="button" onClick={onRemove}><IconX /></button></QuickTip></div>
   </div>;
 }
@@ -474,8 +511,8 @@ function RoleSections({ criterion, rowFor, onRole, isSide, omission, unaddressed
         </span>
         <span className="pl-3" data-score-cell>Clinical Appropriateness</span>
         {counseling && !side
-          ? <span className="grid grid-cols-2 gap-1 pl-3"><span>Harm if followed</span><span className="pl-3">Harm if missed</span></span>
-          : <span className="pl-3" data-severity-cell>Error Severity</span>}
+          ? <SeverityHeading help={`Harm if followed: ${V2_FOLLOWED_HELP} Harm if missed: ${V2_MISSED_HELP}`} text="Harm if followed, then if missed" />
+          : <SeverityHeading help={side ? V2_ADDON_ERROR_HELP : V2_APPROACH_ERROR_HELP} text="Error Severity" />}
         <span />
       </div>
       <div className="divide-y divide-[hsl(var(--border))]/60">{items.map(rowFor)}{!side && unaddressed}</div>
@@ -547,9 +584,9 @@ function TextV2CriterionCard({ criterion, record, issues, open, onToggle, onChan
           <div data-score-cell>
             <div className={`rounded-md ${omission?.score == null ? UNRATED_RING : ""}`} data-unrated={omission?.score == null || undefined}><ScoreBar descriptions={V2_SCORE_DESCRIPTORS} label={`Score for ${criterion.id}.0`} value={omission?.score ?? null} onChange={(score) => setOmission({ score })} /></div>
           </div>
-          <HoverTip text={V2_OMISSION_ERROR_HELP}>{(describedBy) => <div aria-describedby={describedBy} data-severity-cell>
+          <div className="pl-3" data-severity-cell>
             <V2HarmSelect label={`Error severity if ${criterion.id} is otherwise not adequately answered or addressed`} value={omission?.harm ?? null} onChange={(harm) => setOmission({ harm })} />
-          </div>}</HoverTip>
+          </div>
           <span />
         </div>}
         omission={counseling
