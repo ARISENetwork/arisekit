@@ -67,6 +67,8 @@ function Choice({ onPick }: { onPick: (mode: Mode) => void }): ReactNode {
 function About({ onClose }: { onClose: () => void }): ReactNode {
   return <Dialog heading="About this example" icon="info" onDismiss={onClose}>
     <p>This is a simplified, synthetic case for understanding the interface. For full physician-validated rubrics, please see the forthcoming NOHARM publication and <a href={RUBRICS_URL}>GitHub</a>.</p>
+    <p>The colored dots under each rating show how three AI models rated the same row, without seeing the physician ratings. Hover a rating to read each model's reason.</p>
+    <ul className="demo-models">{panel.models.map((model, index) => <li key={model.id}><i className={MODEL_VOTE_DOTS[index]} />{model.label}</li>)}</ul>
     <div className="demo-dialog-actions single">
       <button data-autofocus className="primary" type="button" onClick={onClose}><Icon name="compass" />Start exploring</button>
     </div>

@@ -33,6 +33,10 @@
 .demo-dialog p + p { margin-top: .625rem; }
 .demo-dialog p a { color: hsl(var(--primary)); text-decoration: underline; text-underline-offset: 3px; }
 
+.demo-models { display: flex; flex-wrap: wrap; gap: .375rem 1rem; margin: .75rem 0 0; padding: 0; list-style: none; font-size: .875rem; font-weight: 500; }
+.demo-models li { display: inline-flex; align-items: center; gap: .4rem; }
+.demo-models i { display: inline-block; width: .625rem; height: .625rem; border-radius: 999px; }
+
 .demo-dialog-actions { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; margin-top: 1.75rem; }
 .demo-dialog-actions.single { grid-template-columns: minmax(0, 13rem); justify-content: center; }
 
