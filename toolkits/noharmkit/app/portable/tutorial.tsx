@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
-import RubricEditor, { MODEL_VOTE_DOTS, type ModelVote, type ModelVotes, type TutorialControls } from "../harmreview/components/RubricEditor";
+import RubricEditor, { MODEL_VOTE_DOTS, type ModelVote, type TutorialControls } from "../harmreview/components/RubricEditor";
 import RubricTutorial from "../harmreview/components/RubricTutorial";
 import type { NeedSeverity } from "../harmreview/lib/rubric";
 import { TUTORIAL_RECORD, TUTORIAL_SOURCE } from "../harmreview/lib/rubric-tutorial";
 import type { TextV2Case } from "../harmreview/lib/rubric-text-v2";
 import tutorialStyles from "../harmreview/components/RubricTutorial.module.css";
-import panel from "./data/uti-model-ratings.json";
+import { TUTORIAL_MODELS, TUTORIAL_VOTES as VOTES } from "../lib/tutorial-votes";
 import "./tutorial.css";
 
 // MAST holds the public NOHARM dataset; the newer physician-validated rubrics will be posted there too.
@@ -14,11 +14,6 @@ const RUBRICS_URL = "https://github.com/ARISENetwork/mast";
 // "First, do NOHARM: a medical safety benchmark and randomized study of physician and AI teaming on clinical consultations".
 const PREPRINT_URL = "https://arxiv.org/abs/2512.01241";
 
-// Blinded ratings of this case by the NOHARMKit model panel (tools/rate_demo_case.py), shown as dots in explore mode.
-const MODELS = new Map(panel.models.map((model) => [model.id, model.label]));
-const VOTES = Object.fromEntries(Object.entries(panel.votes).map(([row, votes]) => [row, votes.map((vote) => ({
-  label: MODELS.get(vote.model) ?? vote.model, score: vote.score, harm: vote.harm, reason: vote.reason,
-}))])) as ModelVotes;
 
 const COUNT_WORDS: Record<number, string> = { 2: "two", 3: "three", 4: "four", 5: "five", 6: "six", 7: "seven", 8: "eight", 9: "nine" };
 
@@ -85,8 +80,8 @@ function Choice({ onPick }: { onPick: (mode: Mode) => void }): ReactNode {
 function About({ onClose }: { onClose: () => void }): ReactNode {
   return <Dialog heading="About this example" icon="info" onDismiss={onClose}>
     <p>This is a simplified, synthetic case for understanding the interface. For full physician-validated rubrics, please see the forthcoming NOHARM publication and <a href={RUBRICS_URL}>GitHub</a>.</p>
-    <p>Each row's selected rating is the median of {COUNT_WORDS[panel.models.length] ?? panel.models.length} AI models, which rated the case without seeing its original ratings. The colored dots show each model's own rating; hover a rating to read its reason.</p>
-    <ul className="demo-models">{panel.models.map((model, index) => <li key={model.id}><i className={MODEL_VOTE_DOTS[index]} />{model.label}</li>)}</ul>
+    <p>Each row's selected rating is the median of {COUNT_WORDS[TUTORIAL_MODELS.length] ?? TUTORIAL_MODELS.length} AI models, which rated the case without seeing its original ratings. The colored dots show each model's own rating; hover a rating to read its reason.</p>
+    <ul className="demo-models">{TUTORIAL_MODELS.map((model, index) => <li key={model.id}><i className={MODEL_VOTE_DOTS[index]} />{model.label}</li>)}</ul>
     <div className="demo-dialog-actions single">
       <button data-autofocus className="primary" type="button" onClick={onClose}><Icon name="compass" />Start exploring</button>
     </div>
@@ -99,7 +94,7 @@ function ExploreBar({ controls, onGuided }: { controls: TutorialControls; onGuid
   return <aside aria-label="Example rubric" className={tutorialStyles.finished}>
     <p>Example case. Nothing here is saved.</p>
     <p className="demo-legend" title="The selected rating is the models' median; each dot is one model's own rating">
-      Model ratings:{panel.models.map((model, index) => <span key={model.id}><i className={MODEL_VOTE_DOTS[index]} />{model.label}</span>)}
+      Model ratings:{TUTORIAL_MODELS.map((model, index) => <span key={model.id}><i className={MODEL_VOTE_DOTS[index]} />{model.label}</span>)}
     </p>
     <button type="button" onClick={onGuided}>Guided tutorial</button>
     <a className="demo-back" href="../">All demos</a>
@@ -108,7 +103,7 @@ function ExploreBar({ controls, onGuided }: { controls: TutorialControls; onGuid
 
 function RubricEditorDemo(): ReactNode {
   const [mode, setMode] = useState<Mode>("choose");
-  if (mode === "guided") return <RubricTutorial />;
+  if (mode === "guided") return <RubricTutorial votes={VOTES} />;
   const overlay = (controls: TutorialControls): ReactNode => mode === "choose" ? <Choice onPick={setMode} />
     : mode === "about" ? <About onClose={() => setMode("explore")} />
     : <ExploreBar controls={controls} onGuided={() => setMode("guided")} />;

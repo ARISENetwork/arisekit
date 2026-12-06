@@ -117,5 +117,13 @@
       "Open the **Guide** whenever you are unsure or need a refresher.",
       "In a real rubric, your changes save automatically. The **Reset** button returns it to the original version if you want to start over."
     ]
+  },
+  "models": {
+    "caption": "Model ratings",
+    "heading": "How AI models rated this case",
+    "text": [
+      "Each colored dot shows how one AI model rated that row, without seeing this example's ratings. Hover a rating to read the model's reason.",
+      "Model ratings are a starting point: you review each one and keep or change it."
+    ]
   }
 }

@@ -1,11 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { KeyboardEvent, ReactNode } from "react";
 
-import RubricEditor from "@/harmreview/components/RubricEditor";
-import type { TutorialControls } from "@/harmreview/components/RubricEditor";
-import { findItem, TUTORIAL_RECORD, TUTORIAL_SOURCE, TUTORIAL_STEPS } from "@/harmreview/lib/rubric-tutorial";
+import RubricEditor, { MODEL_VOTE_DOTS } from "@/harmreview/components/RubricEditor";
+import type { ModelVotes, TutorialControls } from "@/harmreview/components/RubricEditor";
+import { findItem, MODELS_STEP, TUTORIAL_RECORD, TUTORIAL_SOURCE, TUTORIAL_STEPS } from "@/harmreview/lib/rubric-tutorial";
 import type { StepCopy } from "@/harmreview/lib/rubric-tutorial";
 import { placePopup, scrollDelta, unionBox } from "@/harmreview/lib/tutorial-placement";
 import type { Box, Placement, View } from "@/harmreview/lib/tutorial-placement";
@@ -57,7 +57,11 @@ function CapIcon() {
 
 // The dim, the popup and the glow, over the real editor. Only the highlighted part takes clicks, so every step acts
 // on the editor itself; nothing here reaches the server.
-function TutorialOverlay({ record, openIds, setOpenIds, updateRecord, onRestart, editable }: TutorialControls & { onRestart: () => void; editable: boolean }): ReactNode {
+type Steps = typeof TUTORIAL_STEPS;
+
+function TutorialOverlay({ record, openIds, setOpenIds, updateRecord, onRestart, editable, steps, models, onStep }: TutorialControls & {
+  onRestart: () => void; editable: boolean; steps: Steps; models: readonly string[]; onStep: (id: string) => void;
+}): ReactNode {
   const ids = useId();
   const popup = useRef<HTMLDivElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -70,8 +74,8 @@ function TutorialOverlay({ record, openIds, setOpenIds, updateRecord, onRestart,
   const [arrived, setArrived] = useState(true);
   const [moving, setMoving] = useState(false);
   const [typing, setTyping] = useState(false);
-  const step = TUTORIAL_STEPS[index];
-  const last = index === TUTORIAL_STEPS.length - 1;
+  const step = steps[index];
+  const last = index === steps.length - 1;
   const state = { record, openIds };
   const done = step.done?.(state) ?? true;
   const cue = active && !done ? step.cue?.(state) : undefined;
@@ -91,7 +95,7 @@ function TutorialOverlay({ record, openIds, setOpenIds, updateRecord, onRestart,
     setSaved({ id, message: response.ok ? "Saved to data/tutorial/copy.json" : result.error ?? `Save failed (${response.status})` });
   };
 
-  const advance = useCallback(() => setIndex((current) => Math.min(current + 1, TUTORIAL_STEPS.length - 1)), []);
+  const advance = useCallback(() => setIndex((current) => Math.min(current + 1, steps.length - 1)), [steps]);
   // The popup's place once this step has settled; placePopup holds it there while it still fits.
   const hold = useRef<Placement | null>(null);
   const settled = useRef(false);
@@ -101,6 +105,7 @@ function TutorialOverlay({ record, openIds, setOpenIds, updateRecord, onRestart,
     hold.current = null;
     settled.current = false;
     setOpenIds(step.open);
+    onStep(step.id);
     setArrived(false);
     setMoving(true);
     heading.current?.focus({ preventScroll: true });
@@ -108,7 +113,7 @@ function TutorialOverlay({ record, openIds, setOpenIds, updateRecord, onRestart,
     const first = requestAnimationFrame(() => { second = requestAnimationFrame(() => setArrived(true)); });
     const settle = setTimeout(() => { setMoving(false); settled.current = true; }, 520);
     return () => { cancelAnimationFrame(first); cancelAnimationFrame(second); clearTimeout(settle); };
-  }, [step, setOpenIds]);
+  }, [step, setOpenIds, onStep]);
 
   useEffect(() => {
     const selector = step.target;
@@ -256,7 +261,7 @@ function TutorialOverlay({ record, openIds, setOpenIds, updateRecord, onRestart,
           {editable
             ? <input aria-label="Caption" className={styles.editCaption} value={draft.caption} onBlur={() => void saveDraft()} onChange={(event) => editDraft({ caption: event.target.value })} onKeyDown={(event) => { if (event.key === "Enter") event.currentTarget.blur(); }} />
             : <span>{step.caption}</span>}
-          {index > 0 && <span className={styles.count}>Step {index} of {TUTORIAL_STEPS.length - 1}</span>}
+          {index > 0 && <span className={styles.count}>Step {index} of {steps.length - 1}</span>}
         </p>
         <div className={styles.body}>
           {/* Focus lands here on every step so screen readers read it; it is programmatic, so no ring. */}
@@ -264,6 +269,7 @@ function TutorialOverlay({ record, openIds, setOpenIds, updateRecord, onRestart,
           <div id={`${ids}-text`}>{editable
             ? <EditBox label="Text; a blank line starts a new paragraph" value={draft.body} onChange={(body) => editDraft({ body })} onSave={() => void saveDraft()} />
             : step.text.map((line) => <p key={line}>{bolded(line)}</p>)}</div>
+          {step.id === MODELS_STEP && <ul className={styles.models}>{models.map((label, at) => <li key={label}><i className={MODEL_VOTE_DOTS[at % MODEL_VOTE_DOTS.length]} />{label}</li>)}</ul>}
           {editable && <p className={styles.editNote} role="status">{saved?.id === step.id ? saved.message : "Editing: click any text to change it. A blank line starts a new paragraph; **text** shows bold."}</p>}
           <p className={styles.hint} data-shown={hint !== null || undefined} role="status">{hint}</p>
           <div className={styles.actions}>
@@ -277,13 +283,21 @@ function TutorialOverlay({ record, openIds, setOpenIds, updateRecord, onRestart,
   </div>;
 }
 
-export default function RubricTutorial({ editable = false }: { editable?: boolean }): ReactNode {
+// `votes` adds a last step showing how AI models rated the example; without them the walkthrough ends at the Guide.
+export default function RubricTutorial({ editable = false, votes }: { editable?: boolean; votes?: ModelVotes }): ReactNode {
   // Starting over remounts the editor, which restores the example rubric.
   const [run, setRun] = useState(0);
+  const [stepId, setStepId] = useState<string | null>(null);
+  const steps = useMemo(() => (votes ? TUTORIAL_STEPS : TUTORIAL_STEPS.filter((step) => step.id !== MODELS_STEP)), [votes]);
+  // Every row lists its votes in the same model order, so any row names the models.
+  const models = useMemo(() => (votes ? Object.values(votes)[0]?.map((vote) => vote.label) ?? [] : []), [votes]);
   return <RubricEditor
     caseId={TUTORIAL_RECORD.caseId}
     key={run}
     previewOnly
-    tutorial={{ record: TUTORIAL_RECORD, source: TUTORIAL_SOURCE, overlay: (controls) => <TutorialOverlay {...controls} editable={editable} onRestart={() => setRun((current) => current + 1)} /> }}
+    tutorial={{
+      record: TUTORIAL_RECORD, source: TUTORIAL_SOURCE, votes: stepId === MODELS_STEP ? votes : undefined,
+      overlay: (controls) => <TutorialOverlay {...controls} editable={editable} models={models} steps={steps} onRestart={() => setRun((current) => current + 1)} onStep={setStepId} />,
+    }}
   />;
 }

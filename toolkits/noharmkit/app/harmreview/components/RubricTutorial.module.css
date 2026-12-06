@@ -252,3 +252,8 @@
   color: hsl(var(--muted-foreground));
   font-size: .75rem;
 }
+
+/* The model ratings step names each model beside its dot colour. */
+.models { display: flex; flex-wrap: wrap; gap: .25rem .875rem; margin: .5rem 0 0; padding: 0; list-style: none; font-size: .8125rem; font-weight: 500; }
+.models li { display: inline-flex; align-items: center; gap: .375rem; }
+.models i { display: inline-block; width: .5rem; height: .5rem; border-radius: 999px; }

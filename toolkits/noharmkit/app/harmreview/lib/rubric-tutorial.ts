@@ -26,6 +26,8 @@ export function findItem(record: TextV2Case, id: string): TextV2Item | undefined
 
 export interface StepCopy { caption: string; heading: string; text: string[] }
 export const TUTORIAL_COPY: Readonly<Record<string, StepCopy>> = tutorialCopy;
+// The last step, which a page includes only when it has model votes to show.
+export const MODELS_STEP = "models";
 
 interface TutorialStep extends StepCopy {
   id: string;
@@ -103,4 +105,6 @@ export const TUTORIAL_STEPS: readonly TutorialStep[] = [
     cue: () => `${row(ADDED)} [data-move-role]`,
   },
   { ...copy("finish"), target: "[data-rubric] header", open: ["D0", FIRST] },
+  // Shown only when the page passes model votes: the dots under each rating, over the first criterion.
+  { ...copy(MODELS_STEP), target: zone("main"), open: ["D0", FIRST] },
 ];
