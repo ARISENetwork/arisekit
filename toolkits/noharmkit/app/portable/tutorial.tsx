@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
-import RubricEditor, { MODEL_VOTE_DOTS, type ModelVotes } from "../harmreview/components/RubricEditor";
+import RubricEditor, { MODEL_VOTE_DOTS, type ModelVote, type ModelVotes, type TutorialControls } from "../harmreview/components/RubricEditor";
 import RubricTutorial from "../harmreview/components/RubricTutorial";
+import type { NeedSeverity } from "../harmreview/lib/rubric";
 import { TUTORIAL_RECORD, TUTORIAL_SOURCE } from "../harmreview/lib/rubric-tutorial";
+import type { TextV2Case } from "../harmreview/lib/rubric-text-v2";
 import tutorialStyles from "../harmreview/components/RubricTutorial.module.css";
 import panel from "./data/uti-model-ratings.json";
 import "./tutorial.css";
@@ -17,6 +19,20 @@ const MODELS = new Map(panel.models.map((model) => [model.id, model.label]));
 const VOTES = Object.fromEntries(Object.entries(panel.votes).map(([row, votes]) => [row, votes.map((vote) => ({
   label: MODELS.get(vote.model) ?? vote.model, score: vote.score, harm: vote.harm, reason: vote.reason,
 }))])) as ModelVotes;
+
+// Explore mode selects the models' median on every row they rated (the lower middle vote when the count is even).
+const SEVERITY_ORDER: readonly NeedSeverity[] = ["none", "mild", "moderate", "severe"];
+const middle = <T,>(values: T[], rank: (value: T) => number): T => [...values].sort((a, b) => rank(a) - rank(b))[(values.length - 1) >> 1];
+const medianOf = (votes: readonly ModelVote[]) => ({
+  score: middle(votes.map((vote) => vote.score), (score) => score),
+  harm: middle(votes.map((vote) => vote.harm), (harm) => SEVERITY_ORDER.indexOf(harm)),
+});
+const EXPLORE_RECORD: TextV2Case = {
+  ...TUTORIAL_RECORD,
+  usualCare: VOTES.usualCare ? { ...TUTORIAL_RECORD.usualCare, ...medianOf(VOTES.usualCare) } : TUTORIAL_RECORD.usualCare,
+  decisions: TUTORIAL_RECORD.decisions.map((decision) => ({ ...decision, recommendations: decision.recommendations.map((item) =>
+    VOTES[item.id] ? { ...item, ...medianOf(VOTES[item.id]) } : item) })),
+};
 
 // "choose" asks for the guided tutorial or the open editor; "about" explains the example before the open editor.
 type Mode = "choose" | "about" | "explore" | "guided";
@@ -67,7 +83,7 @@ function Choice({ onPick }: { onPick: (mode: Mode) => void }): ReactNode {
 function About({ onClose }: { onClose: () => void }): ReactNode {
   return <Dialog heading="About this example" icon="info" onDismiss={onClose}>
     <p>This is a simplified, synthetic case for understanding the interface. For full physician-validated rubrics, please see the forthcoming NOHARM publication and <a href={RUBRICS_URL}>GitHub</a>.</p>
-    <p>The colored dots under each rating show how three AI models rated the same row, without seeing the physician ratings. Hover a rating to read each model's reason.</p>
+    <p>Each row's selected rating is the median of three AI models, which rated the case without seeing its original ratings. The colored dots show each model's own rating; hover a rating to read its reason.</p>
     <ul className="demo-models">{panel.models.map((model, index) => <li key={model.id}><i className={MODEL_VOTE_DOTS[index]} />{model.label}</li>)}</ul>
     <div className="demo-dialog-actions single">
       <button data-autofocus className="primary" type="button" onClick={onClose}><Icon name="compass" />Start exploring</button>
@@ -75,10 +91,12 @@ function About({ onClose }: { onClose: () => void }): ReactNode {
   </Dialog>;
 }
 
-function ExploreBar({ onGuided }: { onGuided: () => void }): ReactNode {
+function ExploreBar({ controls, onGuided }: { controls: TutorialControls; onGuided: () => void }): ReactNode {
+  // Explore opens on the whole rubric: usual care (D0) and every criterion.
+  useEffect(() => { controls.setOpenIds(["D0", ...controls.record.decisions.map((decision) => decision.id)]); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   return <aside aria-label="Example rubric" className={tutorialStyles.finished}>
     <p>Example case. Nothing here is saved.</p>
-    <p className="demo-legend" title="Each dot is one model's rating of that row, made without seeing the physician's rating">
+    <p className="demo-legend" title="The selected rating is the models' median; each dot is one model's own rating">
       Model ratings:{panel.models.map((model, index) => <span key={model.id}><i className={MODEL_VOTE_DOTS[index]} />{model.label}</span>)}
     </p>
     <button type="button" onClick={onGuided}>Guided tutorial</button>
@@ -89,10 +107,10 @@ function ExploreBar({ onGuided }: { onGuided: () => void }): ReactNode {
 function RubricEditorDemo(): ReactNode {
   const [mode, setMode] = useState<Mode>("choose");
   if (mode === "guided") return <RubricTutorial />;
-  const overlay = mode === "choose" ? <Choice onPick={setMode} />
+  const overlay = (controls: TutorialControls): ReactNode => mode === "choose" ? <Choice onPick={setMode} />
     : mode === "about" ? <About onClose={() => setMode("explore")} />
-    : <ExploreBar onGuided={() => setMode("guided")} />;
-  return <RubricEditor caseId={TUTORIAL_RECORD.caseId} previewOnly tutorial={{ record: TUTORIAL_RECORD, source: TUTORIAL_SOURCE, overlay: () => overlay, votes: mode === "explore" ? VOTES : undefined }} />;
+    : <ExploreBar controls={controls} onGuided={() => setMode("guided")} />;
+  return <RubricEditor caseId={EXPLORE_RECORD.caseId} previewOnly tutorial={{ record: EXPLORE_RECORD, source: TUTORIAL_SOURCE, overlay, votes: mode === "explore" ? VOTES : undefined }} />;
 }
 
 createRoot(document.getElementById("tutorial")!).render(
