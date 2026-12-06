@@ -216,12 +216,14 @@ class ClaudeCLI(Backend):
     name = "subscription"
 
     def request(self, model: str, system: str, prompt: str, *, json_schema: dict[str, Any] | None,
-                timeout: int = 1800) -> Reply:
+                reasoning_effort: str | None = None, timeout: int = 1800) -> Reply:
         env = {k: v for k, v in os.environ.items() if k != "ANTHROPIC_API_KEY"}  # never bill the API
         schema = ["--json-schema", json.dumps(json_schema, separators=(",", ":"))] if json_schema is not None else []
+        # The CLI's own effort levels (low to max); no current pipeline stage passes one.
+        effort = ["--effort", reasoning_effort] if reasoning_effort else []
         with tempfile.TemporaryDirectory() as cwd:
             proc = _run_cli("claude -p", ["claude", "-p", "--model", model, "--system-prompt", system, *CLAUDE_FLAGS,
-                                          *schema], prompt=prompt, cwd=cwd, env=env, timeout=timeout)
+                                          *effort, *schema], prompt=prompt, cwd=cwd, env=env, timeout=timeout)
         if proc.returncode != 0 or not proc.stdout.strip():
             raise _exit_error(f"claude -p exit {proc.returncode}: {proc.stderr.strip()[:500]}", proc)
         try:
@@ -235,7 +237,10 @@ class ClaudeCLI(Backend):
         resolved = out.get("modelUsage") or {}
         text = out["result"] if json_schema is None else json.dumps(out["structured_output"])
         # total_cost_usd is notional on a subscription, so it is not recorded as cost.
-        return Reply(text, out.get("usage"), extra={"resolved_model": next(iter(resolved))} if len(resolved) == 1 else {})
+        extra: dict[str, Any] = {"resolved_model": next(iter(resolved))} if len(resolved) == 1 else {}
+        if reasoning_effort:
+            extra["reasoning_effort"] = reasoning_effort
+        return Reply(text, out.get("usage"), extra=extra)
 
 
 @cache
