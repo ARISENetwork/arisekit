@@ -29,18 +29,20 @@ export interface EditorTutorial { record: TextV2Case; source: CaseSource; overla
 export interface ModelVote { label: string; score: Score; harm: NeedSeverity; reason: string }
 // Votes per row, keyed by item ID or "usualCare"; a vote's dot colour follows its place in the list.
 export type ModelVotes = Readonly<Record<string, readonly ModelVote[]>>;
-export const MODEL_VOTE_DOTS = ["bg-orange-500", "bg-teal-600", "bg-slate-500"] as const;
+export const MODEL_VOTE_DOTS = ["bg-orange-500", "bg-teal-600", "bg-slate-500", "bg-fuchsia-600", "bg-lime-600"] as const;
 const NO_VOTES: readonly ModelVote[] = [];
 const ModelVotesContext = createContext<ModelVotes>({});
 const useVotes = (rowId: string): readonly ModelVote[] => useContext(ModelVotesContext)[rowId] ?? NO_VOTES;
 
-const voteDot = (index: number): string => `inline-block h-1 w-1 shrink-0 rounded-full ${MODEL_VOTE_DOTS[index % MODEL_VOTE_DOTS.length]}`;
+const voteDot = (index: number): string => `inline-block shrink-0 rounded-full ${MODEL_VOTE_DOTS[index % MODEL_VOTE_DOTS.length]}`;
 
 // The models that picked one level, as dots under its button.
 function VoteDots({ votes, picked }: { votes: readonly ModelVote[]; picked: (vote: ModelVote) => boolean }) {
   const dots = votes.flatMap((vote, index) => (picked(vote) ? [index] : []));
   if (!dots.length) return null;
-  return <span aria-hidden="true" className="pointer-events-none absolute -bottom-[5px] left-1/2 flex -translate-x-1/2 gap-px" data-vote-dots>{dots.map((index) => <span className={voteDot(index)} key={index} />)}</span>;
+  // Up to three dots fit under a score cell at 4px; more shrink to 3px so five still about fit its width.
+  const size = dots.length > 3 ? "h-[3px] w-[3px]" : "h-1 w-1";
+  return <span aria-hidden="true" className="pointer-events-none absolute -bottom-[5px] left-1/2 flex -translate-x-1/2 gap-px" data-vote-dots>{dots.map((index) => <span className={`${voteDot(index)} ${size}`} key={index} />)}</span>;
 }
 
 // The same models in a button's accessible name and tooltip, with each model's reason.

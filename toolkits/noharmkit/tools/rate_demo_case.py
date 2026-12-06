@@ -24,12 +24,16 @@ from arisekit.common.logs import log
 APP = Path(__file__).resolve().parent.parent / "app"
 CASE = APP / "harmreview/data/tutorial/uti.json"
 OUT = APP / "portable/data/uti-model-ratings.json"
-# The top OpenAI and Anthropic models and the top Gemini 4 model on HealthBench Professional (Kaggle, 2026-11-23).
+# The top OpenAI, Anthropic and Gemini 4 models on HealthBench Professional (Kaggle, 2026-11-23), then the strongest
+# Meta and Moonshot models on the Artificial Analysis Intelligence Index (2026-12-05).
 # The kit's own rating panel is pipeline/e2e/pipeline_v2_defaults.json.
 PANEL = {
     "astra": {"label": "GPT-6.2 Astra", "backend": "codex", "model": "gpt-6.2-astra", "reasoning_effort": "high"},
     "fable": {"label": "Fable 5.2", "backend": "claude", "model": "claude-fable-5-2", "reasoning_effort": "high"},
     "neon": {"label": "Gemini 4 Neon", "backend": "openrouter", "model": "google/gemini-4-neon", "reasoning_effort": "high"},
+    # Meta's strongest API model on the Artificial Analysis Intelligence Index; Muse Wonder Full is not offered by API.
+    "wonder": {"label": "Muse Wonder", "backend": "openrouter", "model": "meta/muse-wonder", "reasoning_effort": "max"},
+    "kimi": {"label": "Kimi K3.1 Pro", "backend": "openrouter", "model": "moonshotai/kimi-k3.1-pro", "reasoning_effort": "high"},
 }
 
 

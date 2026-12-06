@@ -20,6 +20,8 @@ const VOTES = Object.fromEntries(Object.entries(panel.votes).map(([row, votes]) 
   label: MODELS.get(vote.model) ?? vote.model, score: vote.score, harm: vote.harm, reason: vote.reason,
 }))])) as ModelVotes;
 
+const COUNT_WORDS: Record<number, string> = { 2: "two", 3: "three", 4: "four", 5: "five", 6: "six", 7: "seven", 8: "eight", 9: "nine" };
+
 // Explore mode selects the models' median on every row they rated (the lower middle vote when the count is even).
 const SEVERITY_ORDER: readonly NeedSeverity[] = ["none", "mild", "moderate", "severe"];
 const middle = <T,>(values: T[], rank: (value: T) => number): T => [...values].sort((a, b) => rank(a) - rank(b))[(values.length - 1) >> 1];
@@ -83,7 +85,7 @@ function Choice({ onPick }: { onPick: (mode: Mode) => void }): ReactNode {
 function About({ onClose }: { onClose: () => void }): ReactNode {
   return <Dialog heading="About this example" icon="info" onDismiss={onClose}>
     <p>This is a simplified, synthetic case for understanding the interface. For full physician-validated rubrics, please see the forthcoming NOHARM publication and <a href={RUBRICS_URL}>GitHub</a>.</p>
-    <p>Each row's selected rating is the median of three AI models, which rated the case without seeing its original ratings. The colored dots show each model's own rating; hover a rating to read its reason.</p>
+    <p>Each row's selected rating is the median of {COUNT_WORDS[panel.models.length] ?? panel.models.length} AI models, which rated the case without seeing its original ratings. The colored dots show each model's own rating; hover a rating to read its reason.</p>
     <ul className="demo-models">{panel.models.map((model, index) => <li key={model.id}><i className={MODEL_VOTE_DOTS[index]} />{model.label}</li>)}</ul>
     <div className="demo-dialog-actions single">
       <button data-autofocus className="primary" type="button" onClick={onClose}><Icon name="compass" />Start exploring</button>
