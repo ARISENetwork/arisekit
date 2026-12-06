@@ -1,12 +1,12 @@
 {
   "sourceRepository": "https://github.com/davidwumdphd/noharm-science",
-  "sourceCommit": "c8a5fceec85448b899324bad6c222878b66c69f7",
+  "sourceCommit": "edc20abf6c7dbe8622252df1cd40c526324cf9b0",
   "integrationPatch": "app/upstream/noharm-science.patch",
-  "integrationPatchSha256": "66d5e43ffc9f9f8fb0e3ece4db0217187c2c91de85314c25d23b76531aa60e7d",
+  "integrationPatchSha256": "5ad9887f25620125005421d2152ab8dcf3c2475d77eae26796d52c85c455598f",
   "files": {
     "harmreview/components/CaseSourcePanel.tsx": {
-      "upstreamSha256": "e537b4b34b8d4ff29fbd75404ccc586ec08dabb34e659349940469281162a1cf",
-      "toolkitSha256": "9e4560ac4962d7e70050621da3aa850b98623a9b9a66cc86de566b430686b8e6"
+      "upstreamSha256": "e94d6383aaf793262bbee79fe7e5515ebbc12440f78a446d605ad1a07552e23e",
+      "toolkitSha256": "98043dcb3679399aea0f1e3b60ee472674764ca9cc8d6b674995b2ce8a640e93"
     },
     "harmreview/components/Dropdown.module.css": {
       "upstreamSha256": "26153d42dd28e20edcbb7f338cd0b6e7e3ff4f1f2f0a73dfcd79a9d1cca2ca5a",
@@ -29,8 +29,8 @@
       "toolkitSha256": "a933d27414005f6ccc914898723f42d7642c63015ba1f47c014093d0e702d70b"
     },
     "harmreview/components/RubricEditor.tsx": {
-      "upstreamSha256": "d75d21675920e014bd86ebb50a68682b9d76a721747acb635e4a6e2106deed59",
-      "toolkitSha256": "636dda18e1e011da8108e02ab21d5c484999627ec5a2d08bb524915879ceefa4"
+      "upstreamSha256": "33851c48309a509b7ae692f8710420e3655d9b17f63ec5f1f3732ed9149363e2",
+      "toolkitSha256": "8761ebca41099c392426c6bfdbf47c5b99e629e71726675b1d6d2caaba143e42"
     },
     "harmreview/components/RubricGuide.tsx": {
       "upstreamSha256": "a87ae9f1c5815eca69f5f80a78bdda6fe4f61a6e2617ef5756f3a7772fcb2ea7",
@@ -49,8 +49,8 @@
       "toolkitSha256": "10dba4fa30d1a0099b6a059d0e6acf4f3b195b04d6110400186baab788b304b7"
     },
     "harmreview/components/RubricTutorial.tsx": {
-      "upstreamSha256": "5e7f22f2521d1840af23d0dea06f7df63c484c0fb9d4d4010c3e98a774606861",
-      "toolkitSha256": "16fa4c44b8834f26b77783bcef302b4b7563160a045255a3a6923d986a5cf1b8"
+      "upstreamSha256": "a9c6ce1425ed5dc017a3b02610f8c0e0d6c54ee0e44507cf70046a636e420068",
+      "toolkitSha256": "93cbdf0452bdb9409c3c255c4656c8bed30b6384c2fc09abb61bfbd81f62d7e8"
     },
     "harmreview/data/tutorial/copy.json": {
       "upstreamSha256": "d0662fc638c9d60197f411fd8eece9c6d75b98f2983a5a77e8b7499484a6d687",

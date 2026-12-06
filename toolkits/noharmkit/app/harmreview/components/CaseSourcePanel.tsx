@@ -6,8 +6,10 @@ interface CaseSourcePanelProps {
   children?: React.ReactNode;
 }
 
+export const COMPACT_HEADING = "mb-1.5 text-[13px] font-bold text-[hsl(var(--primary))]";
+
 export default function CaseSourcePanel({ presentation, recommendations, response, compact = false, children }: CaseSourcePanelProps) {
-  const heading = compact ? "mb-1.5 text-[13px] font-bold text-[hsl(var(--primary))]" : "mb-3 text-lg font-semibold text-[hsl(var(--foreground))]";
+  const heading = compact ? COMPACT_HEADING : "mb-3 text-lg font-semibold text-[hsl(var(--foreground))]";
   const body = compact ? "whitespace-pre-wrap text-[13px] leading-[1.55] text-[hsl(var(--foreground))]" : "whitespace-pre-wrap text-sm leading-relaxed text-[hsl(var(--foreground))]";
   const gap = compact ? "mb-4 border-b border-[hsl(var(--border))] pb-4" : "mb-7";
   return (

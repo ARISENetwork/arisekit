@@ -1,6 +1,6 @@
 --- a/harmreview/components/CaseSourcePanel.tsx
 +++ b/harmreview/components/CaseSourcePanel.tsx
-@@ -13,11 +13,11 @@ export default function CaseSourcePanel({ presentation, recommendations, respons
+@@ -15,11 +15,11 @@ export default function CaseSourcePanel({ presentation, recommendations, respons
    return (
      <aside className={`rounded-lg border border-[hsl(var(--border))] bg-[hsl(var(--card))] ${compact ? "p-4 xl:top-20 xl:max-h-[calc(100vh-6rem)]" : "p-6 xl:top-24 xl:max-h-[calc(100vh-8rem)]"} xl:sticky xl:overflow-y-auto`}>
        <section className={gap}>
@@ -33,7 +33,7 @@
    );
 --- a/harmreview/components/RubricEditor.tsx
 +++ b/harmreview/components/RubricEditor.tsx
-@@ -15,6 +15,7 @@ import { useReviewerId } from "@/harmreview/lib/reviewer-id";
+@@ -14,6 +14,7 @@ import { useReviewerId } from "@/harmreview/lib/reviewer-id";
  import type { CaseSource } from "@/harmreview/lib/types";
  import { addV2Criterion, criterionOmissionHarm, isOmissionItem, newV2Item, omissionItem, ratingTooltip, setV2Score, unratedV2Count, V2_OMISSION_TEXT, V2_SCORE_HELP, V2_SEVERITY_HELP, v2Issues, validateTextV2 } from "@/harmreview/lib/rubric-text-v2";
  import type { TextV2Case, TextV2Criterion, TextV2Item, TextV2Provenance } from "@/harmreview/lib/rubric-text-v2";
@@ -41,7 +41,7 @@
  
  // What the guided tutorial (D190) reads and changes in the editor it runs on.
  export interface TutorialControls {
-@@ -317,7 +318,7 @@ function UsualCareCard({ value, issues, open, onToggle, onChange }: { value: Usu
+@@ -366,7 +367,7 @@ function UsualCareCard({ value, issues, open, onToggle, onChange }: { value: Usu
  
  // Rubric format text v2 (D123-D130): every item has a harm if followed; followup and plan criteria carry a
  // reviewed harm if missed; the counseling criterion's is computed from its required items and shown locked.
@@ -50,7 +50,7 @@
    record: TextV2Case;
    provenance: TextV2Provenance;
    source: CaseSource;
-@@ -584,13 +585,14 @@ function TextV2Warnings({ warnings }: { warnings: string[] }) {
+@@ -667,13 +668,14 @@ function TextV2Warnings({ warnings }: { warnings: string[] }) {
    );
  }
  
@@ -68,7 +68,7 @@
    const inTutorial = tutorial !== undefined;
    const [status, setStatus] = useState<SaveStatus>("clean");
    // Unsaved edits stay guarded after a failed save; only a successful save or a fresh load clears this.
-@@ -598,23 +600,25 @@ export default function RubricEditor({ caseId, previewOnly = false, benchmarkRec
+@@ -681,23 +683,25 @@ export default function RubricEditor({ caseId, previewOnly = false, benchmarkRec
    // Separate from status: an edit during a save marks the draft dirty, and the next autosave waits for this one.
    const [saving, setSaving] = useState(false);
    const [message, setMessage] = useState("Loading...");
@@ -97,7 +97,7 @@
        .then((data) => {
          timing.current = data.timing ? { ...data.timing, lastInteractionAt: new Date().toISOString() } : newTiming(new Date());
          // Preview only: a benchmark rewrite replaces the loaded record; previewOnly never saves it.
-@@ -626,7 +630,9 @@ export default function RubricEditor({ caseId, previewOnly = false, benchmarkRec
+@@ -709,7 +713,9 @@ export default function RubricEditor({ caseId, previewOnly = false, benchmarkRec
          setMessage(body.fromCopy ? `Loaded your saved copy (${reviewerId})` : "Loaded the rubric");
        })
        .catch((error: Error) => { setStatus("error"); setMessage(error.message); });
@@ -108,7 +108,7 @@
  
    useEffect(() => {
      const touch = (): void => { if (timing.current) timing.current = recordInteraction(timing.current, new Date()); };
-@@ -642,7 +648,7 @@ export default function RubricEditor({ caseId, previewOnly = false, benchmarkRec
+@@ -725,7 +731,7 @@ export default function RubricEditor({ caseId, previewOnly = false, benchmarkRec
      return () => window.removeEventListener("beforeunload", warn);
    }, [dirty, previewOnly]);
  
@@ -117,7 +117,7 @@
  
    const updateV2 = useCallback((scope: string, change: (record: TextV2Case) => TextV2Case): void => {
      if (timing.current) timing.current = recordEdit(timing.current, scope, new Date());
-@@ -664,47 +670,68 @@ export default function RubricEditor({ caseId, previewOnly = false, benchmarkRec
+@@ -747,47 +753,68 @@ export default function RubricEditor({ caseId, previewOnly = false, benchmarkRec
      return next;
    });
  
@@ -197,34 +197,34 @@
      if (timing.current) timing.current = recordEdit(timing.current, "reset", new Date());
      revision.current += 1;
      setOpenIds(new Set(["D0", ...original.record.decisions.map((d) => d.id)]));
-@@ -729,7 +756,7 @@ export default function RubricEditor({ caseId, previewOnly = false, benchmarkRec
+@@ -812,7 +839,7 @@ export default function RubricEditor({ caseId, previewOnly = false, benchmarkRec
        detail: "It opens in a new tab, so this rubric and any unsaved changes stay as they are. Nothing in the tutorial is saved.",
        confirmLabel: "Open tutorial",
        focusAfterRemove: "[data-open-tutorial]",
 -      onConfirm: () => window.open("/tutorial", "_blank", "noopener"),
 +      onConfirm: () => window.open(host?.tutorialHref ?? "/tutorial", "_blank", "noopener"),
      })}>Tutorial</button>}
+     {tutorial?.tools}
    </nav>;
- 
-@@ -740,12 +767,16 @@ export default function RubricEditor({ caseId, previewOnly = false, benchmarkRec
-       <div className={panelStyles.page}>
-         <header className="sticky top-0 z-40 -mt-3 mb-4 flex min-h-13 flex-wrap items-center justify-between gap-3 border-b border-[hsl(var(--border))]/50 bg-[hsl(var(--background))]/95 py-2.5 backdrop-blur">
-           <div className="flex min-w-0 flex-wrap items-center gap-3">
--            <a className="text-[15px] font-bold text-[hsl(var(--foreground))]" href="/">NOHARM Rubric Editor</a>
-+            {host ? <span className="text-[15px] font-bold">NOHARM Rubric Editor</span> : <a className="text-[15px] font-bold text-[hsl(var(--foreground))]" href="/">NOHARM Rubric Editor</a>}
+@@ -827,12 +854,16 @@ export default function RubricEditor({ caseId, previewOnly = false, benchmarkRec
+             {tutorial?.home && <span className="-mr-1.5 flex items-center gap-1.5 text-sm text-[hsl(var(--muted-foreground))]">
+               <a className="hover:text-[hsl(var(--foreground))]" href={tutorial.home.href}>{tutorial.home.label}</a><span aria-hidden="true">›</span>
+             </span>}
+-            <a className="text-[15px] font-bold text-[hsl(var(--foreground))]" href={tutorial?.home?.href ?? "/"}>NOHARM Rubric Editor</a>
++            {host ? <span className="text-[15px] font-bold">NOHARM Rubric Editor</span> : <a className="text-[15px] font-bold text-[hsl(var(--foreground))]" href={tutorial?.home?.href ?? "/"}>NOHARM Rubric Editor</a>}
              <span className="text-sm font-semibold">{caseId}</span>
 +            {host?.headerTags?.(v2)}
              <div className="ml-6">{toolButtons}</div>
            </div>
            <div className="flex flex-wrap items-center gap-3">
-             <span aria-live="polite" className={`text-xs ${status === "dirty" ? "font-medium text-amber-700 dark:text-amber-300" : status === "saved" ? "font-medium text-green-700 dark:text-green-400" : status === "error" ? "font-medium text-red-600 dark:text-red-400" : "text-gray-500 dark:text-gray-400"}`}>{inTutorial ? "Tutorial: edits are not saved" : previewOnly ? "Design preview: edits are not saved" : reviewerId ? (saving ? "Saving..." : blocked && status !== "error" ? "Not saved: some items need attention" : message) : ""}</span>
+             <span aria-live="polite" className={`text-xs ${status === "dirty" ? "font-medium text-amber-700 dark:text-amber-300" : status === "saved" ? "font-medium text-green-700 dark:text-green-400" : status === "error" ? "font-medium text-red-600 dark:text-red-400" : "text-gray-500 dark:text-gray-400"}`}>{inTutorial ? tutorial.status ?? "Tutorial: edits are not saved" : previewOnly ? "Design preview: edits are not saved" : reviewerId ? (saving ? "Saving..." : blocked && status !== "error" ? "Not saved: some items need attention" : message) : ""}</span>
 +            {host?.saveLabel && <button className="rounded-md bg-[hsl(var(--primary))] px-3.5 py-1.5 text-xs font-bold text-[hsl(var(--primary-foreground))] shadow-sm transition-colors hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-50" disabled={!canSave} type="button" onClick={() => { void save(); }}>
 +              {saving ? "Saving..." : host.saveLabel}
 +            </button>}
              {v2 && <button aria-haspopup="dialog" className={headerButton} data-reset-rubric type="button" onClick={() => requestRemoval({
                title: "Reset",
                text: inTutorial ? "Return the example to how it started?" : "Discard your changes and return to the original rubric?",
-@@ -759,6 +790,7 @@ export default function RubricEditor({ caseId, previewOnly = false, benchmarkRec
+@@ -846,6 +877,7 @@ export default function RubricEditor({ caseId, previewOnly = false, benchmarkRec
  
          {reviewerId && !v2 && <p className={status === "error" ? "text-red-600 dark:text-red-400" : `text-sm ${muted}`}>{message}</p>}
  

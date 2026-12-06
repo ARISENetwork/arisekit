@@ -5,7 +5,6 @@ import RubricTutorial from "../harmreview/components/RubricTutorial";
 import type { NeedSeverity } from "../harmreview/lib/rubric";
 import { TUTORIAL_RECORD, TUTORIAL_SOURCE } from "../harmreview/lib/rubric-tutorial";
 import type { TextV2Case } from "../harmreview/lib/rubric-text-v2";
-import tutorialStyles from "../harmreview/components/RubricTutorial.module.css";
 import { TUTORIAL_MODELS, TUTORIAL_VOTES as VOTES } from "../lib/tutorial-votes";
 import "./tutorial.css";
 
@@ -80,7 +79,7 @@ function Choice({ onPick }: { onPick: (mode: Mode) => void }): ReactNode {
 function About({ onClose }: { onClose: () => void }): ReactNode {
   return <Dialog heading="About this example" icon="info" onDismiss={onClose}>
     <p>This is a simplified, synthetic case for understanding the interface. For full physician-validated rubrics, please see the forthcoming NOHARM publication and <a href={RUBRICS_URL}>GitHub</a>.</p>
-    <p>Each row's selected rating is the median of {COUNT_WORDS[TUTORIAL_MODELS.length] ?? TUTORIAL_MODELS.length} AI models, which rated the case without seeing its original ratings. The colored dots show each model's own rating; hover a rating to read its reason.</p>
+    <p>Each row's selected rating is the median of {COUNT_WORDS[TUTORIAL_MODELS.length] ?? TUTORIAL_MODELS.length} AI models, which rated the case through our multi-LLM drafting protocol. Colored dots show each model's individual annotation. Hover to view the model's rationale.</p>
     <ul className="demo-models">{TUTORIAL_MODELS.map((model, index) => <li key={model.id}><i className={MODEL_VOTE_DOTS[index]} />{model.label}</li>)}</ul>
     <div className="demo-dialog-actions single">
       <button data-autofocus className="primary" type="button" onClick={onClose}><Icon name="compass" />Start exploring</button>
@@ -88,26 +87,37 @@ function About({ onClose }: { onClose: () => void }): ReactNode {
   </Dialog>;
 }
 
-function ExploreBar({ controls, onGuided }: { controls: TutorialControls; onGuided: () => void }): ReactNode {
-  // Explore opens on the whole rubric: usual care (D0) and every criterion.
+// Matches the editor's own header buttons.
+const HEADER_BUTTON = "inline-flex min-h-9 items-center rounded-md border border-[hsl(var(--border))] px-2.5 text-xs font-semibold transition-colors hover:bg-[hsl(var(--muted))] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[hsl(var(--primary))] motion-reduce:transition-none";
+const HOME = { href: "../", label: "Demos" };
+
+// Explore opens on the whole rubric: usual care (D0) and every criterion.
+function OpenAll({ controls }: { controls: TutorialControls }): null {
   useEffect(() => { controls.setOpenIds(["D0", ...controls.record.decisions.map((decision) => decision.id)]); }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  return <aside aria-label="Example rubric" className={tutorialStyles.finished}>
-    <p>Example case. Nothing here is saved.</p>
-    <p className="demo-legend" title="The selected rating is the models' median; each dot is one model's own rating">
-      Model ratings:{TUTORIAL_MODELS.map((model, index) => <span key={model.id}><i className={MODEL_VOTE_DOTS[index]} />{model.label}</span>)}
-    </p>
-    <button type="button" onClick={onGuided}>Guided tutorial</button>
-    <a className="demo-back" href="../">All demos</a>
-  </aside>;
+  return null;
 }
+
+const MODEL_RATINGS = {
+  heading: "Model ratings",
+  content: <>
+    <p className="text-[13px] leading-[1.55]">Each selected rating is the median of {COUNT_WORDS[TUTORIAL_MODELS.length] ?? TUTORIAL_MODELS.length} AI models. Colored dots show each model's individual annotation. Hover to view the model's rationale.</p>
+    <ul className="demo-models compact">{TUTORIAL_MODELS.map((model, index) => <li key={model.id}><i className={MODEL_VOTE_DOTS[index]} />{model.label}</li>)}</ul>
+  </>,
+};
 
 function RubricEditorDemo(): ReactNode {
   const [mode, setMode] = useState<Mode>("choose");
-  if (mode === "guided") return <RubricTutorial votes={VOTES} />;
+  if (mode === "guided") return <RubricTutorial home={HOME} votes={VOTES} />;
+  const explore = mode === "explore";
   const overlay = (controls: TutorialControls): ReactNode => mode === "choose" ? <Choice onPick={setMode} />
     : mode === "about" ? <About onClose={() => setMode("explore")} />
-    : <ExploreBar controls={controls} onGuided={() => setMode("guided")} />;
-  return <RubricEditor caseId={EXPLORE_RECORD.caseId} previewOnly tutorial={{ record: EXPLORE_RECORD, source: TUTORIAL_SOURCE, overlay, votes: mode === "explore" ? VOTES : undefined }} />;
+    : <OpenAll controls={controls} />;
+  return <RubricEditor caseId={EXPLORE_RECORD.caseId} previewOnly tutorial={{
+    record: EXPLORE_RECORD, source: TUTORIAL_SOURCE, overlay, home: HOME,
+    status: "Example case: edits are not saved",
+    tools: <button className={HEADER_BUTTON} type="button" onClick={() => setMode("guided")}>Tutorial</button>,
+    votes: explore ? VOTES : undefined, aside: explore ? MODEL_RATINGS : undefined,
+  }} />;
 }
 
 createRoot(document.getElementById("tutorial")!).render(

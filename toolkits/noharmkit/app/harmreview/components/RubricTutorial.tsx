@@ -4,7 +4,7 @@ import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useSta
 import type { KeyboardEvent, ReactNode } from "react";
 
 import RubricEditor, { MODEL_VOTE_DOTS } from "@/harmreview/components/RubricEditor";
-import type { ModelVotes, TutorialControls } from "@/harmreview/components/RubricEditor";
+import type { EditorTutorial, ModelVotes, TutorialControls } from "@/harmreview/components/RubricEditor";
 import { findItem, MODELS_STEP, TUTORIAL_RECORD, TUTORIAL_SOURCE, TUTORIAL_STEPS } from "@/harmreview/lib/rubric-tutorial";
 import type { StepCopy } from "@/harmreview/lib/rubric-tutorial";
 import { placePopup, scrollDelta, unionBox } from "@/harmreview/lib/tutorial-placement";
@@ -284,7 +284,7 @@ function TutorialOverlay({ record, openIds, setOpenIds, updateRecord, onRestart,
 }
 
 // `votes` adds a last step showing how AI models rated the example; without them the walkthrough ends at the Guide.
-export default function RubricTutorial({ editable = false, votes }: { editable?: boolean; votes?: ModelVotes }): ReactNode {
+export default function RubricTutorial({ editable = false, votes, home }: { editable?: boolean; votes?: ModelVotes; home?: EditorTutorial["home"] }): ReactNode {
   // Starting over remounts the editor, which restores the example rubric.
   const [run, setRun] = useState(0);
   const [stepId, setStepId] = useState<string | null>(null);
@@ -296,7 +296,7 @@ export default function RubricTutorial({ editable = false, votes }: { editable?:
     key={run}
     previewOnly
     tutorial={{
-      record: TUTORIAL_RECORD, source: TUTORIAL_SOURCE, votes: stepId === MODELS_STEP ? votes : undefined,
+      record: TUTORIAL_RECORD, source: TUTORIAL_SOURCE, votes: stepId === MODELS_STEP ? votes : undefined, home,
       overlay: (controls) => <TutorialOverlay {...controls} editable={editable} models={models} steps={steps} onRestart={() => setRun((current) => current + 1)} onStep={setStepId} />,
     }}
   />;

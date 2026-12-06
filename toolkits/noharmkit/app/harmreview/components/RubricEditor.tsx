@@ -7,7 +7,7 @@ import RemovalDialog, { type RemovalRequest } from "./RemovalDialog";
 import RubricPanel from "@/harmreview/components/RubricPanel";
 import editorStyles from "./RubricEditor.module.css";
 import panelStyles from "./RubricPanel.module.css";
-import CaseSourcePanel from "@/harmreview/components/CaseSourcePanel";
+import CaseSourcePanel, { COMPACT_HEADING } from "@/harmreview/components/CaseSourcePanel";
 import { newTiming, recordEdit, recordInteraction, USUAL_CARE_QUESTION } from "@/harmreview/lib/rubric";
 import type { AuthoringTiming, NeedSeverity, Score } from "@/harmreview/lib/rubric";
 import { useReviewerId } from "@/harmreview/lib/reviewer-id";
@@ -23,7 +23,17 @@ export interface TutorialControls {
   setOpenIds: (ids: string[]) => void;
   updateRecord: (change: (record: TextV2Case) => TextV2Case) => void;
 }
-export interface EditorTutorial { record: TextV2Case; source: CaseSource; overlay: (controls: TutorialControls) => ReactNode; votes?: ModelVotes }
+export interface EditorTutorial {
+  record: TextV2Case;
+  source: CaseSource;
+  overlay: (controls: TutorialControls) => ReactNode;
+  votes?: ModelVotes;
+  // A host page's own parts: a back link before the title, buttons after Guide, a section under the case, and the save note.
+  home?: { href: string; label: string };
+  tools?: ReactNode;
+  aside?: { heading: string; content: ReactNode };
+  status?: string;
+}
 
 // One model's blinded rating of a row. The demo shows each vote as a dot under the score and severity it picked.
 export interface ModelVote { label: string; score: Score; harm: NeedSeverity; reason: string }
@@ -831,6 +841,7 @@ export default function RubricEditor({ caseId, previewOnly = false, benchmarkRec
       focusAfterRemove: "[data-open-tutorial]",
       onConfirm: () => window.open(host?.tutorialHref ?? "/tutorial", "_blank", "noopener"),
     })}>Tutorial</button>}
+    {tutorial?.tools}
   </nav>;
 
   return (
@@ -840,13 +851,16 @@ export default function RubricEditor({ caseId, previewOnly = false, benchmarkRec
       <div className={panelStyles.page}>
         <header className="sticky top-0 z-40 -mt-3 mb-4 flex min-h-13 flex-wrap items-center justify-between gap-3 border-b border-[hsl(var(--border))]/50 bg-[hsl(var(--background))]/95 py-2.5 backdrop-blur">
           <div className="flex min-w-0 flex-wrap items-center gap-3">
-            {host ? <span className="text-[15px] font-bold">NOHARM Rubric Editor</span> : <a className="text-[15px] font-bold text-[hsl(var(--foreground))]" href="/">NOHARM Rubric Editor</a>}
+            {tutorial?.home && <span className="-mr-1.5 flex items-center gap-1.5 text-sm text-[hsl(var(--muted-foreground))]">
+              <a className="hover:text-[hsl(var(--foreground))]" href={tutorial.home.href}>{tutorial.home.label}</a><span aria-hidden="true">›</span>
+            </span>}
+            {host ? <span className="text-[15px] font-bold">NOHARM Rubric Editor</span> : <a className="text-[15px] font-bold text-[hsl(var(--foreground))]" href={tutorial?.home?.href ?? "/"}>NOHARM Rubric Editor</a>}
             <span className="text-sm font-semibold">{caseId}</span>
             {host?.headerTags?.(v2)}
             <div className="ml-6">{toolButtons}</div>
           </div>
           <div className="flex flex-wrap items-center gap-3">
-            <span aria-live="polite" className={`text-xs ${status === "dirty" ? "font-medium text-amber-700 dark:text-amber-300" : status === "saved" ? "font-medium text-green-700 dark:text-green-400" : status === "error" ? "font-medium text-red-600 dark:text-red-400" : "text-gray-500 dark:text-gray-400"}`}>{inTutorial ? "Tutorial: edits are not saved" : previewOnly ? "Design preview: edits are not saved" : reviewerId ? (saving ? "Saving..." : blocked && status !== "error" ? "Not saved: some items need attention" : message) : ""}</span>
+            <span aria-live="polite" className={`text-xs ${status === "dirty" ? "font-medium text-amber-700 dark:text-amber-300" : status === "saved" ? "font-medium text-green-700 dark:text-green-400" : status === "error" ? "font-medium text-red-600 dark:text-red-400" : "text-gray-500 dark:text-gray-400"}`}>{inTutorial ? tutorial.status ?? "Tutorial: edits are not saved" : previewOnly ? "Design preview: edits are not saved" : reviewerId ? (saving ? "Saving..." : blocked && status !== "error" ? "Not saved: some items need attention" : message) : ""}</span>
             {host?.saveLabel && <button className="rounded-md bg-[hsl(var(--primary))] px-3.5 py-1.5 text-xs font-bold text-[hsl(var(--primary-foreground))] shadow-sm transition-colors hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-50" disabled={!canSave} type="button" onClick={() => { void save(); }}>
               {saving ? "Saving..." : host.saveLabel}
             </button>}
@@ -869,7 +883,9 @@ export default function RubricEditor({ caseId, previewOnly = false, benchmarkRec
         {!inTutorial && unratedCount > 0 && <p className="mb-3 text-xs text-amber-800 dark:text-amber-300" data-unrated-warning>{unratedCount} item{unratedCount === 1 ? " needs" : "s need"} ratings. Unrated items remain marked below.</p>}
         {v2 && v2Check && (
           <div className={panelStyles.workspace} data-rubric-text-v2>
-            <CaseSourcePanel compact presentation={v2.source.presentation} recommendations={v2.source.recommendations} />
+            <CaseSourcePanel compact presentation={v2.source.presentation} recommendations={v2.source.recommendations}>
+              {tutorial?.aside && <section data-case-aside><h2 className={COMPACT_HEADING}>{tutorial.aside.heading}</h2>{tutorial.aside.content}</section>}
+            </CaseSourcePanel>
             <div className="min-w-0 space-y-2" data-v2-criteria>
               {shownErrors.length > 0 && (
                 <div className="rounded-lg border border-orange-200 bg-orange-50 px-3.5 py-2 text-[12.5px] text-orange-900 dark:border-orange-400/30 dark:bg-orange-400/10 dark:text-orange-200" role="alert">

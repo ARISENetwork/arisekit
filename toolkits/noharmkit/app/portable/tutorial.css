@@ -67,24 +67,13 @@
   .demo-dialog-actions { grid-template-columns: 1fr; }
 }
 
-.demo-legend { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .75rem; color: hsl(var(--muted-foreground)); font-size: .8125rem; cursor: help; }
-.demo-legend span { display: inline-flex; align-items: center; gap: .3rem; color: hsl(var(--foreground)); }
-.demo-legend i { display: inline-block; width: .5rem; height: .5rem; border-radius: 999px; }
-
-.demo-back {
-  color: hsl(var(--muted-foreground));
-  font-size: .875rem;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  transition: color 150ms ease-out;
-}
-
-.demo-back:hover { color: hsl(var(--foreground)); }
+.demo-models.compact { margin-top: .5rem; gap: .25rem .75rem; font-size: .8125rem; }
+.demo-models.compact i { width: .5rem; height: .5rem; }
 
 @keyframes dialog-arrive { from { opacity: 0; transform: translateY(8px) scale(.98); } }
 @keyframes dialog-fade { from { opacity: 0; } }
 
 @media (prefers-reduced-motion: reduce) {
   .demo-dialog, .demo-dialog::backdrop { animation: none; }
-  .demo-dialog-actions button, .demo-back { transition: none; }
+  .demo-dialog-actions button { transition: none; }
 }
