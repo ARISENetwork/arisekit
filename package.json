@@ -1,0 +1,13 @@
+{
+  "name": "arisekit",
+  "version": "0.13.23",
+  "private": true,
+  "license": "MIT",
+  "scripts": {
+    "bootstrap": "npm ci --prefix toolkits/noharmkit/app",
+    "build:workspace": "node apps/workspace/build.mjs",
+    "build:tutorial-site": "npm run build:tutorial-site --prefix toolkits/noharmkit/app",
+    "build": "npm run build:workspace && npm run build:tutorial-site",
+    "dev": "npm run build:tutorial-site && python3 -m http.server 5190 --bind 127.0.0.1 --directory toolkits/noharmkit/app/dist/tutorial-site"
+  }
+}

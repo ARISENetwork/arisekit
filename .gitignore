@@ -1,0 +1,15 @@
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+node_modules/
+dist/
+results/
+jobs/
+*.whl
+*.zip
+*.tar.gz
+.env*
+*.map
+*.tsbuildinfo
+.DS_Store
