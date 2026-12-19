@@ -9,11 +9,12 @@ from pathlib import Path
 from typing import NamedTuple
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from pipeline.backends import (BACKEND_HELP, BACKENDS, JUDGE_DEFAULT_EFFORT, JUDGE_DEFAULT_MODELS,
+from pipeline.backends import (API_BACKENDS, BACKEND_HELP, BACKENDS, JUDGE_DEFAULT_EFFORT, JUDGE_DEFAULT_MODELS,
                                REASONING_EFFORT_BACKENDS, Route, route)
 from pipeline.e2e import committee as committee_module
-from pipeline.e2e import (generate, import_rubric, judge, pipeline_v2_rate, pipeline_v2_review, pipeline_v2_slots,
-                          pipeline_v2_upgrade, project, rand, score, text_v2, text_v2_rating, text_v2_runtime, view)
+from pipeline.e2e import (generate, import_rubric, judge, perturb, pipeline_v2_rate, pipeline_v2_review,
+                          pipeline_v2_slots, pipeline_v2_upgrade, project, rand, score, text_v2, text_v2_rating,
+                          text_v2_runtime, view)
 from pipeline.e2e.constants import KIT_ROOT
 from tools import supersede
 from tools.cli import case_id, load_env, new_project, positive_int, rating_tag, require, rubric_label
@@ -186,11 +187,38 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--case", dest="cases", type=case_id, action="append", help="limit to this case (repeatable)")
     p.add_argument("--dry-run", action="store_true", help="print what would move and change nothing")
 
+    study = f"{perturb.STUDY_ROUTE['backend']} {perturb.STUDY_ROUTE['model']}"
+    p = sub.add_parser("perturb-candidates", help="ask a model for candidate changes to each case's Task that should "
+                                                  "leave its Solution unchanged; shows the plan and calls a provider "
+                                                  "only with --yes")
+    p.add_argument("project", type=Path)
+    p.add_argument("--case", "--item", dest="cases", metavar="ID", type=case_id, action="append",
+                   help="limit to this case; repeatable (default: all cases)")
+    _add_perturb_route(p, study)
+
+    p = sub.add_parser("perturb-apply", help="rewrite each case's Task once per selected candidate and write the "
+                                             "variant records; shows the plan and calls a provider only with --yes")
+    p.add_argument("project", type=Path)
+    p.add_argument("--selections", type=Path,
+                   help="CSV with CaseId, PerturbationId, Category, Description "
+                        "(default: PROJECT/perturbations/selections.csv)")
+    _add_perturb_route(p, study)
+
     p = sub.add_parser("view", help="open the local project viewer")
     p.add_argument("projects", type=Path, nargs="?",
                    help="project storage folder (default: projects, or an existing legacy casesets folder)")
     p.add_argument("--port", type=int, default=9000, help="viewer port (default: 9000)")
     return ap
+
+
+def _add_perturb_route(p: argparse.ArgumentParser, study: str) -> None:
+    p.add_argument("--backend", default=perturb.STUDY_ROUTE["backend"], choices=BACKENDS,
+                   help=f"{BACKEND_HELP} (default: the study's {study})")
+    p.add_argument("--model", help="model ID; required for any backend other than openrouter "
+                                   f"(default: the study's {study})")
+    p.add_argument("--reasoning-effort", help="reasoning effort for Codex, OpenRouter, or OpenAI (default: none)")
+    p.add_argument("--workers", type=positive_int, help="concurrent calls")
+    p.add_argument("--yes", action="store_true", help="approve the provider spend and make the calls")
 
 
 # Shared preflight
@@ -492,6 +520,71 @@ def _replace_outdated(args: argparse.Namespace, ap: argparse.ArgumentParser) -> 
     print("Dry run: nothing moved." if args.dry_run else "Moved. Collect, judge, and score these cases again as needed.")
 
 
+def _perturb_route(args: argparse.Namespace, ap: argparse.ArgumentParser) -> Route:
+    """The study's route unless overridden; another backend needs an explicit model. An API key is required only
+    when the calls are approved."""
+    model = args.model
+    if model is None:
+        if args.backend != perturb.STUDY_ROUTE["backend"]:
+            ap.error("--model is required with a backend other than openrouter")
+        model = perturb.STUDY_ROUTE["model"]
+    try:
+        resolved = route(args.backend, model, args.reasoning_effort)
+        if args.yes and resolved["backend"] in API_BACKENDS:
+            require("OPENROUTER_API_KEY" if resolved["backend"] == "openrouter" else "OPENAI_API_KEY")
+    except (ValueError, RuntimeError) as error:
+        ap.error(str(error))
+    return resolved
+
+
+def _perturb_candidates(args: argparse.Namespace, ap: argparse.ArgumentParser) -> None:
+    resolved = _perturb_route(args, ap)
+    proj = project.Project(args.project)
+    try:
+        plan = perturb.candidates_plan(proj, args.cases, resolved)
+        for case in plan:
+            print(f"{case}  up to {perturb.ATTEMPTS} calls  {_route_text(resolved)}")
+        print(f"{len(plan)} cases planned" + ("" if args.yes or not plan else "; rerun with --yes to make the calls"))
+        if not args.yes or not plan:
+            return
+        records = perturb.generate_candidates(proj, args.cases, resolved, args.workers)
+    except (ValueError, OSError) as error:
+        ap.error(str(error))
+    failed = [r["caseId"] for r in records if r["status"] != "pass"]
+    short = [f"{r['caseId']} ({r['count']})" for r in records
+             if r["status"] == "pass" and r["count"] != perturb.EXPECTED]
+    print(f"candidates for {len(records) - len(failed)} cases; choose from {perturb.candidates_csv(proj)}")
+    if short:
+        print(f"perturb-candidates: kept a count other than {perturb.EXPECTED} after the retry: {', '.join(short)}",
+              file=sys.stderr)
+    if failed:
+        print(f"perturb-candidates: failed, kept under perturbations/candidates/failed/: {', '.join(failed)}",
+              file=sys.stderr)
+        sys.exit(1)
+
+
+def _perturb_apply(args: argparse.Namespace, ap: argparse.ArgumentParser) -> None:
+    resolved = _perturb_route(args, ap)
+    proj = project.Project(args.project)
+    selections = args.selections if args.selections is not None else perturb.selections_csv(proj)
+    try:
+        plan = perturb.apply_plan(proj, perturb.read_selections(proj, selections), resolved)
+        rewrites = sum(job["prompt"] is not None for job in plan)
+        print(f"{len(plan) - rewrites} baselines (no call), {rewrites} rewrites with {_route_text(resolved)}"
+              + ("" if args.yes or not plan else "; rerun with --yes to write them"))
+        if not args.yes or not plan:
+            return
+        receipts = perturb.apply_selections(proj, selections, resolved, args.workers)
+    except (ValueError, OSError) as error:
+        ap.error(str(error))
+    failed = [r["id"] for r in receipts if r["status"] != "pass"]
+    print(f"{len(receipts) - len(failed)} variant records in {perturb.folder(proj) / 'variants'}")
+    if failed:
+        print(f"perturb-apply: failed, kept under perturbations/variants/receipts/failed/: {', '.join(failed)}",
+              file=sys.stderr)
+        sys.exit(1)
+
+
 def _view(args: argparse.Namespace, ap: argparse.ArgumentParser) -> None:
     sys.exit(view.serve(args.projects if args.projects is not None else project.projects_root(), args.port))
 
@@ -500,7 +593,8 @@ STAGES: dict[str, Callable[[argparse.Namespace, argparse.ArgumentParser], None]]
     "create": _create, "snapshot": _snapshot, "import": _import, "import-rubric": _import_rubric,
     "generate": _generate, "rate": _rate, "rate-slots": _rate_slots,
     "severe-review": _severe_review, "upgrade": _upgrade,
-    "judge": _judge, "score": _score, "settings": _settings, "replace-outdated": _replace_outdated, "view": _view,
+    "judge": _judge, "score": _score, "settings": _settings, "replace-outdated": _replace_outdated,
+    "perturb-candidates": _perturb_candidates, "perturb-apply": _perturb_apply, "view": _view,
 }
 
 

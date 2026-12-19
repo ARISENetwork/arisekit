@@ -23,6 +23,7 @@ commands: [Pipeline grading](docs/runbook-e2e-mvp.md#pipeline-grading).
 
 - [API execution and scoring](docs/api-execution.md): model setup, runtime requirements, checkpoints, and recovery.
 - [Dataset format](docs/agent-skills.md#dataset-format): case inputs and supported fields.
+- [Case perturbations](docs/runbook-e2e-mvp.md#case-perturbations): how the NOHARM study generated its case variants, and the commands that reproduce it.
 - [Rubric authoring rules](docs/contracts/rubric-authoring-rules.md): rubric structure and rating rules.
 - [Upstream provenance](INTEGRATION.md): source versions and compatibility boundaries.
 

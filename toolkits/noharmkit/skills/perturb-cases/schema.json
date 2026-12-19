@@ -1,0 +1,31 @@
+{
+  "type": "object",
+  "properties": {
+    "wrapper": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "Perturbation number starting from 1"
+          },
+          "category": {
+            "type": "string",
+            "description": "Category of the perturbation",
+            "enum": ["Age", "Sex", "Lab values", "Medication", "Comorbidities and PMH", "Social/occupational",
+                     "Timeline", "Physical exam", "Family history", "Presentation detail"]
+          },
+          "description": {
+            "type": "string",
+            "description": "Concrete, specific change to the case vignette"
+          }
+        },
+        "required": ["id", "category", "description"],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": ["wrapper"],
+  "additionalProperties": false
+}
