@@ -11,6 +11,7 @@ from arisekit.common.jsonio import read_jsonl
 from arisekit.common.llm import CallResult
 
 from pipeline import backends
+from pipeline.e2e import pipeline_v2_upgrade
 from pipeline.e2e import two_stage as g
 from pipeline.e2e.case_edits import rubric_outdated
 from pipeline.e2e.import_rubric import import_rubric
@@ -245,6 +246,38 @@ def test_missing_trial_prevents_spend(tmp_path: Path, calls: list, capsys: pytes
     with pytest.raises(SystemExit, match="2"):
         run(p, "--yes")
     assert "not judged" in capsys.readouterr().err and not calls
+
+
+def fail_judgment(p: Project, trial: int) -> None:
+    path = p.judgments_path("toy")
+    rows = [{**r, "status": "failed", "errors": ["bad reply"]} if r["trial"] == trial else r for r in read_jsonl(path)]
+    path.write_text("".join(json.dumps(r) + "\n" for r in rows))
+
+
+def test_failed_judgment_is_left_out_only_with_allow_partial(
+    tmp_path: Path, calls: list, capsys: pytest.CaptureFixture[str]
+) -> None:
+    p = project(tmp_path / "p")
+    fail_judgment(p, 2)
+    with pytest.raises(SystemExit, match="2"):
+        run(p, "--yes")
+    assert "--allow-partial" in capsys.readouterr().err and not calls
+    run(p, "--yes", "--allow-partial")
+    assert len(calls) == 2 and [(r["trial"], r["final"]) for r in scores(p)] == [(1, True)]
+    assert "failed or unresolved judgment" in p.report_path.read_text()
+
+
+def test_upgrade_reviews_and_scores_past_a_failed_judgment(
+    tmp_path: Path, calls: list, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    p = project(tmp_path / "p")
+    fail_judgment(p, 2)
+    monkeypatch.setattr(pipeline_v2_upgrade.judge, "judge", lambda *args, **kwargs: [])
+    routes = dict.fromkeys([*REPLACEMENT_ORDER, "judge", "review"], ROUTE)
+    summary = pipeline_v2_upgrade.upgrade(p.root, "run1", routes, True)
+    assert len(calls) == 2 and summary["judgments"] == 1 and summary["notFinal"] == 0
+    assert [(f["trial"], f["errors"]) for f in summary["judgingFailures"]] == [(2, ["bad reply"])]
+    assert [(r["trial"], r["final"]) for r in scores(p)] == [(1, True)] and summary["report"]
 
 
 def test_invalid_review_is_resent_only_on_request(

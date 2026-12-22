@@ -185,6 +185,8 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--yes", action="store_true", help="approve provider spend for outstanding reviews")
     p.add_argument("--retry-invalid", action="store_true",
                    help="also resend reviews whose saved reply could not be used; the old reply stays on file")
+    p.add_argument("--allow-partial", action="store_true",
+                   help="leave out responses without a usable judgment and grade the rest")
 
     p = sub.add_parser("judge", help="map every response onto the rubric")
     p.add_argument("project", type=Path)
@@ -416,12 +418,12 @@ def _grade(args: argparse.Namespace, ap: argparse.ArgumentParser) -> None:
     try:
         chosen = _review_route(args)
         remaining = two_stage.review(proj, chosen, approve=args.yes, workers=args.workers,
-                                     retry_invalid=args.retry_invalid)
+                                     retry_invalid=args.retry_invalid, allow_partial=args.allow_partial)
     except (ValueError, OSError, RuntimeError) as error:
         ap.error(str(error))
     print(f"{remaining} reviews outstanding with {_route_text(chosen)}"
           + ("; rerun with --yes to send them" if remaining and not args.yes else ""))
-    _report(*score.score(args.project))
+    _report(*score.score(args.project, allow_partial=args.allow_partial))
     if files := pipeline_v2_score.unlabeled_files(proj):
         print(f"F1 needs labels: set each null to true or false in {', '.join(files)}, then run score")
     if args.yes and pipeline_v2_score.not_final(proj):

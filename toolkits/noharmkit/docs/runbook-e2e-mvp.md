@@ -334,11 +334,15 @@ Every stage below shows its plan and calls no provider until you add `--yes`.
   this text as supplied and does not anonymize it. Repeat the command to resume.
   Transport failures are resent. A reply that cannot be used stays on file and
   keeps its score provisional; add `--retry-invalid` to send that review again.
+  A failed or missing judgment stops `grade` before anything is sent. Add
+  `--allow-partial` to leave those responses out and grade the rest; the report
+  lists what was left out.
 - `score` makes no model calls. It applies the rubric and any saved reviews. The
   app's Compute Scores does the same; send the reviews from the command line.
 - `upgrade --base-rubric run1` moves an existing project: it rates the slots,
   re-judges every response, sends the two reviews, and scores, after showing a cost
-  estimate (`--prices FILE` supplies prices). Old judgments, ratings, and scores
+  estimate (`--prices FILE` supplies prices). Responses whose judgment fails are
+  left out and listed. Old judgments, ratings, and scores
   stay on record, labeled as the previous pipeline. `--route STAGE=...` overrides
   a route (stages: `sol`, `gemini`, `opus`, `judge`, `review`).
 - `settings --tie-rule less|more` sets the even-count tie rule.

@@ -325,9 +325,10 @@ def completed(answer: Answer, route: Route, saved: dict[str, dict]) -> tuple[lis
     return (readings if len(readings) == len(REVIEWS) else []), problems
 
 
-def prepare(project: Project, route: Route) -> dict[str, dict]:
+def prepare(project: Project, route: Route, allow_partial: bool = False) -> dict[str, dict]:
     """Every review the project needs, by request key. Checks the whole project before anything is sent, and lists
-    items that still need a missing-step label in their settings file. Labels affect only F1, so reviews go ahead."""
+    items that still need a missing-step label in their settings file. Labels affect only F1, so reviews go ahead.
+    allow_partial leaves out responses without a usable judgment, as scoring does; score reports them."""
     require_current_grading(project, "grade")
     base = {item["id"]: item["metadata"]["base_id"] for item in project.items()}
     jobs, problems = {}, []
@@ -348,8 +349,10 @@ def prepare(project: Project, route: Route) -> dict[str, dict]:
             path = grading_path(project, answer.identity["caseId"], answer.identity["rubric"])
             unlabeled.setdefault(path, set()).update(answer.unlabeled)
             jobs.update({job["key"]: job for job in requests(answer, route).values()})
-    if problems or not jobs:
+    if not jobs:
         raise ValueError("\n".join(problems) or "No judged responses. Collect responses and run judge first.")
+    if problems and not allow_partial:
+        raise ValueError("\n".join([*problems, "Add --allow-partial to grade the other responses."]))
     add_blank_labels(project, unlabeled)
     return jobs
 
@@ -383,11 +386,17 @@ def send(path: Path, jobs: dict[str, dict], route: Route, workers: int | None) -
 
 
 def review(
-    project: Project, route: Route, *, approve: bool, workers: int | None = None, retry_invalid: bool = False
+    project: Project,
+    route: Route,
+    *,
+    approve: bool,
+    workers: int | None = None,
+    retry_invalid: bool = False,
+    allow_partial: bool = False,
 ) -> int:
     """Send the reviews still missing on this route when approved. Returns how many remain."""
     resend = {"failed", "invalid"} if retry_invalid else {"failed"}
-    jobs = prepare(project, route)
+    jobs = prepare(project, route, allow_partial)
     path = reviews_path(project)
     check_destination(project.root, path)
 

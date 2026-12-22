@@ -206,7 +206,7 @@ def upgrade(caseset: Path, base_rubric: str, routes: dict[str, Route], yes: bool
                         for m in project.model_names() for r in project.judgments(m) if not passed(r)]
 
     try:
-        two_stage.review(project, routes["review"], approve=True)
+        two_stage.review(project, routes["review"], approve=True, allow_partial=True)
     except ValueError as error:
         raise RuntimeError(f"upgrade stopped at review: {error}. Fix this and rerun to resume.") from error
 
