@@ -15,7 +15,7 @@ The original standalone instructions follow.
 
 Read [CLAUDE.md](CLAUDE.md) and the [project charter](docs/PROJECT_CHARTER.md) before clinical workflow changes. Use the canonical stage skills in `.claude/skills/`; `.agents/skills/` contains relative aliases for Codex.
 
-`ARISENetwork/noharm-kit` is the reference implementation for the rubric editor interface. Make shared editor changes there first, then bring a reviewed, commit-pinned update here. Keep toolkit-specific routing, project storage, and integration separate; do not independently redesign or change the copied editor. See the rubric editor ownership section in [CLAUDE.md](CLAUDE.md).
+The rubric editor comes from `harmreview/` in noharm-science. Make shared editor changes there first, then bring a reviewed, commit-pinned update here. `ARISENetwork/noharm-kit` is a read-only archive, kept as the source of the legacy answer-table editor. Keep toolkit-specific routing, project storage, and integration separate; do not independently redesign or change the copied editor. See the rubric editor ownership section in [CLAUDE.md](CLAUDE.md).
 
 Use Task, Solution, Model response, and Case as defined in [README](README.md#terminology). Preserve legacy storage keys, CLI flags, skill names, and existing records.
 

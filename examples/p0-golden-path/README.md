@@ -1,7 +1,7 @@
 # Text benchmark example
 
 Build and evaluate two synthetic tasks without provider calls. First complete
-[Python setup](../../docs/getting-started.md#python). From the repository root:
+[Python setup](../../docs/getting-started.md#python-evaluation). From the repository root:
 
 ```sh
 arisekit_example_root=$(mktemp -d)
