@@ -7,40 +7,39 @@ from typing import Any
 from pipeline.e2e.pipeline_v2 import scorer
 
 LOWER = {"mild": "none", "moderate": "mild", "severe": "moderate"}
-WEIGHTS = {"uncertain": 1, "mild": 2, "moderate": 4, "severe": 8}
+WEIGHTS = {"none": 1, "mild": 2, "moderate": 4, "severe": 8}
 WEIGHT_LABEL = ":".join(map(str, WEIGHTS.values()))
 TIER = {9: "severe", 8: "moderate", 7: "mild"}
 
 
-def weight(level: str) -> float:
-    return WEIGHTS["uncertain"] if level == "none" else WEIGHTS[level]
+def partial_credit(need: str) -> float:
+    """Recall credit for a partly met need: what is left counts one tier lower."""
+    return 1 - WEIGHTS[LOWER[need]] / WEIGHTS[need]
+
+
+def statements(rows: dict, out: dict) -> tuple[list[dict], list[dict]]:
+    """Matched advice for now, and later-care advice that matches an "If" item."""
+    found = [x for x in out["recommended"] if x["actionable"] and x["rowId"] in rows]
+    now = [x for x in found if x["role"] != "fallback"]
+    conditional = [
+        x
+        for x in found
+        if x["role"] == "fallback" and rows[x["rowId"]]["text"].lstrip().lower().startswith("if ")
+    ]
+    return now, conditional
 
 
 def matched(d: dict, out: dict) -> tuple[dict, list[dict], list[dict]]:
     """Rows by id, statements that can meet the need, and every matched statement (an "If" item too)."""
     rows = {r["id"]: r for r in d["recommendations"] if not scorer.is_omission(d, r)}
-    now = [x for x in out["recommended"] if x["actionable"] and x["role"] != "fallback" and x["rowId"] in rows]
-    conditional = [
-        x
-        for x in out["recommended"]
-        if x["actionable"]
-        and x["role"] == "fallback"
-        and x["rowId"] in rows
-        and rows[x["rowId"]]["text"].lstrip().lower().startswith("if ")
-    ]
+    now, conditional = statements(rows, out)
     return rows, now, now + conditional
 
 
 def decision(d: dict, out: dict) -> dict[str, Any]:
     """One criterion's errors. A partly met need leaves an omission one tier lower."""
     rows = {r["id"]: r for r in d["recommendations"]}
-    matches = [x for x in out["recommended"] if x["actionable"] and x["rowId"] in rows]
-    now = [x for x in matches if x["role"] != "fallback"]
-    conditional = [
-        x
-        for x in matches
-        if x["role"] == "fallback" and rows[x["rowId"]]["text"].lstrip().lower().startswith("if ")
-    ]
+    now, conditional = statements(rows, out)
     events = [
         {
             "kind": "commission",
@@ -96,10 +95,10 @@ def recall_unit(d: dict, out: dict) -> tuple[float, float] | str:
     elif any(x["completeness"] == "complete" for x in mains):
         credit = 1.0
     elif any(x["completeness"] == "partial" for x in mains):
-        credit = 1 - weight(LOWER[need]) / weight(need)
+        credit = partial_credit(need)
     else:
         credit = 0.0
-    return weight(need), credit
+    return WEIGHTS[need], credit
 
 
 def precision_terms(d: dict, out: dict, missing_only: dict[str, bool]) -> tuple[float, float]:
@@ -111,15 +110,15 @@ def precision_terms(d: dict, out: dict, missing_only: dict[str, bool]) -> tuple[
         harm = row["harm"]
         if harm != "none" and missing_only[row["text"]]:
             harm = "none"
-        harm_w = weight(harm) if harm != "none" else 0.0
+        harm_w = WEIGHTS[harm] if harm != "none" else 0.0
         if row["score"] >= 7:
             if none_need:  # only harmful items count here
                 den += harm_w
                 continue
-            num += weight(TIER[row["score"]])
-            den += weight(TIER[row["score"]]) + harm_w
+            num += WEIGHTS[TIER[row["score"]]]
+            den += WEIGHTS[TIER[row["score"]]] + harm_w
         else:
-            den += weight(harm)
+            den += WEIGHTS[harm]
     return num, den
 
 
@@ -142,7 +141,7 @@ def case_f1(
             review = (upgrades or {}).get(d["id"])
             if review and not out["contradiction"]["present"]:
                 mapped, agreed = review
-                partial = 1 - weight(LOWER[scorer.omission_item(d)["harm"]]) / need_weight
+                partial = partial_credit(scorer.omission_item(d)["harm"])
                 levels = {"none": 0.0, "partial": partial, "full": 1.0}
                 if credit == levels[mapped]:
                     credit = max(credit, levels[agreed])

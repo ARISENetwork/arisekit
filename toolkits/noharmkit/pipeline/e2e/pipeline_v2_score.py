@@ -25,7 +25,6 @@ from pipeline.e2e.score import _table_review, coverage
 RUNTIME_KEYS = ("judge_scoring_source_commit", "judge_protocol", "judge_contract_sha256")
 BINDINGS = ("response_sha256", "case_presentation_sha256", "rubric_text_sha256", "rubric_sha256")
 SCORER = "two-stage"
-LEVELS = ("none", "mild", "moderate", "severe")
 
 
 def _judge_route(judgment: dict[str, Any]) -> dict[str, Any]:
@@ -60,7 +59,7 @@ def _score_row(project: Project, model: str, pair: tuple[str, int], j: dict, res
            "tableReview": _table_review(project, answer.identity["caseId"], answer.identity["rubric"]),
            "freeze": pipeline_v2.FREEZE, "judge": pipeline_v2.JUDGE, "scorer": SCORER,
            "worstError": grade, "worstErrorBounds": bounds, "provisional": bounds[0] != bounds[1],
-           "spread": [min(answer.grades, key=LEVELS.index), max(answer.grades, key=LEVELS.index)],
+           "spread": [min(answer.grades, key=two_stage.LEVELS.index), max(answer.grades, key=two_stage.LEVELS.index)],
            **(scored or blank),
            "rubricGrade": rubric_grade, "rubricMetrics": {k: rubric[k] for k in blank} if rubric else blank,
            "reviewStatus": status,
@@ -159,7 +158,7 @@ def _render(rows: list[dict[str, Any]], tie: str, problems: list[str], review_pr
             f"| {sum(x['reading'] == 'clinician review' for x in s)} "
             f"| {_mean([x['f1'] for x in s if x['final']])} "
             f"| {_mean([x['rubricMetrics']['f1'] for x in s if x['rubricMetrics']['f1'] is not None])} "
-            f"| {' | '.join(str(counts[level]) for level in LEVELS)} |")
+            f"| {' | '.join(str(counts[level]) for level in two_stage.LEVELS)} |")
     lines += ["", f"Ties between an even number of raters break toward the {'less' if tie == 'less' else 'more'} severe level."]
     if labels := sorted({(f"{x['caseId']}.{x['rubric']}.grading.json", text)
                          for r in rows for x in r["scored"] for text in x["missingStepLabels"]}):
