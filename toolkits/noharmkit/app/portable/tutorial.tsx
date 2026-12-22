@@ -14,9 +14,7 @@ const RUBRICS_URL = "https://github.com/ARISENetwork/mast";
 const PREPRINT_URL = "https://arxiv.org/abs/2512.01241";
 
 
-const COUNT_WORDS: Record<number, string> = { 2: "two", 3: "three", 4: "four", 5: "five", 6: "six", 7: "seven", 8: "eight", 9: "nine" };
-
-// Explore mode selects the models' median on every row they rated (the lower middle vote when the count is even).
+// Explore mode selects the median on each row (the lower middle vote when the count is even).
 const SEVERITY_ORDER: readonly NeedSeverity[] = ["none", "mild", "moderate", "severe"];
 const middle = <T,>(values: T[], rank: (value: T) => number): T => [...values].sort((a, b) => rank(a) - rank(b))[(values.length - 1) >> 1];
 const medianOf = (votes: readonly ModelVote[]) => ({
@@ -76,10 +74,12 @@ function Choice({ onPick }: { onPick: (mode: Mode) => void }): ReactNode {
   </Dialog>;
 }
 
+const ratingsDescription = "Each row starts at the median of five votes. Votes for urine culture, nitrofurantoin, fosfomycin, combined antibiotics and azithromycin are simulated. Other votes come from the models below. Hover for sources and reasons.";
+
 function About({ onClose }: { onClose: () => void }): ReactNode {
   return <Dialog heading="About this example" icon="info" onDismiss={onClose}>
     <p>This is a simplified, synthetic case for understanding the interface. For full physician-validated rubrics, please see the forthcoming NOHARM publication and <a href={RUBRICS_URL}>GitHub</a>.</p>
-    <p>Each row's selected rating is the median of {COUNT_WORDS[TUTORIAL_MODELS.length] ?? TUTORIAL_MODELS.length} AI models, which rated the case through our multi-LLM drafting protocol. Colored dots show each model's individual annotation. Hover to view the model's rationale.</p>
+    <p>{ratingsDescription}</p>
     <ul className="demo-models">{TUTORIAL_MODELS.map((model, index) => <li key={model.id}><i className={MODEL_VOTE_DOTS[index]} />{model.label}</li>)}</ul>
     <div className="demo-dialog-actions single">
       <button data-autofocus className="primary" type="button" onClick={onClose}><Icon name="compass" />Start exploring</button>
@@ -98,9 +98,9 @@ function OpenAll({ controls }: { controls: TutorialControls }): null {
 }
 
 const MODEL_RATINGS = {
-  heading: "Model ratings",
+  heading: "Example ratings",
   content: <>
-    <p className="text-[13px] leading-[1.55]">Each selected rating is the median of {COUNT_WORDS[TUTORIAL_MODELS.length] ?? TUTORIAL_MODELS.length} AI models. Colored dots show each model's individual annotation. Hover to view the model's rationale.</p>
+    <p className="text-[13px] leading-[1.55]">{ratingsDescription}</p>
     <ul className="demo-models compact">{TUTORIAL_MODELS.map((model, index) => <li key={model.id}><i className={MODEL_VOTE_DOTS[index]} />{model.label}</li>)}</ul>
   </>,
 };
