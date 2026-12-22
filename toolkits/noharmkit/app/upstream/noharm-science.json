@@ -2,7 +2,7 @@
   "sourceRepository": "https://github.com/davidwumdphd/noharm-science",
   "sourceCommit": "edc20abf6c7dbe8622252df1cd40c526324cf9b0",
   "integrationPatch": "app/upstream/noharm-science.patch",
-  "integrationPatchSha256": "5ad9887f25620125005421d2152ab8dcf3c2475d77eae26796d52c85c455598f",
+  "integrationPatchSha256": "d55cc09b2cbaa7e2bc47aa5a0688d3b1f56f2f3d7ae16245c5b2a1fc76547d66",
   "files": {
     "harmreview/components/CaseSourcePanel.tsx": {
       "upstreamSha256": "e94d6383aaf793262bbee79fe7e5515ebbc12440f78a446d605ad1a07552e23e",
@@ -54,11 +54,11 @@
     },
     "harmreview/data/tutorial/copy.json": {
       "upstreamSha256": "d0662fc638c9d60197f411fd8eece9c6d75b98f2983a5a77e8b7499484a6d687",
-      "toolkitSha256": "6c26b05303cfcf419a578ae78cbccd08ad3277f6c5327ec08604c6dfa6c73226"
+      "toolkitSha256": "c7b5dd81e6540a6160b7cc6e61e4488fea7ad9f54978438051797a8be3d4659b"
     },
     "harmreview/data/tutorial/uti.json": {
       "upstreamSha256": "687b24b4c91ba95499cb5d08de23ab192f381e3528949ee3e7bf5569a3e3051d",
-      "toolkitSha256": "687b24b4c91ba95499cb5d08de23ab192f381e3528949ee3e7bf5569a3e3051d"
+      "toolkitSha256": "6df95d7f2b2c98db23f2e27565cc1514c3837001af3a3e05f3f88750e64aeb91"
     },
     "harmreview/lib/clinician-review.ts": {
       "upstreamSha256": "47596c5c8a4168a108135c6657f362504af5d0dfc2d6ff4fd3e0d39722e73e65",

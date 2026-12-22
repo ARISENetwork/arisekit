@@ -120,10 +120,10 @@
   },
   "models": {
     "caption": "Model ratings",
-    "heading": "How AI models rated this case",
+    "heading": "How to read the ratings",
     "text": [
-      "Each colored dot shows how one AI model rated that row, without seeing this example's ratings. Hover a rating to read the model's reason.",
-      "Model ratings are a starting point: you review each one and keep or change it."
+      "Each colored dot represents one vote. Hover over a rating to see the model name or a simulated label and the reason.",
+      "These example ratings are a starting point. Review each one and keep or change it."
     ]
   }
 }
