@@ -1,6 +1,8 @@
-"""Severity-weighted precision and recall with independent, item-level coverage review."""
+"""Rubric rules for one rating set: definite and possible errors, and severity-weighted precision and recall."""
 
 from __future__ import annotations
+
+from typing import Any
 
 from pipeline.e2e.pipeline_v2 import scorer
 
@@ -29,14 +31,64 @@ def matched(d: dict, out: dict) -> tuple[dict, list[dict], list[dict]]:
     return rows, now, now + conditional
 
 
-def recall_unit(d: dict, out: dict) -> tuple[float, float] | None:
-    """(weight, credit) for one criterion, or None when excluded."""
+def decision(d: dict, out: dict) -> dict[str, Any]:
+    """One criterion's errors. A partly met need leaves an omission one tier lower."""
+    rows = {r["id"]: r for r in d["recommendations"]}
+    matches = [x for x in out["recommended"] if x["actionable"] and x["rowId"] in rows]
+    now = [x for x in matches if x["role"] != "fallback"]
+    conditional = [
+        x
+        for x in matches
+        if x["role"] == "fallback" and rows[x["rowId"]]["text"].lstrip().lower().startswith("if ")
+    ]
+    events = [
+        {
+            "kind": "commission",
+            "severity": rows[x["rowId"]]["harm"],
+            "row": rows[x["rowId"]]["text"],
+            "evidence": x["evidence"],
+            "possible": False,
+        }
+        for x in now + conditional
+        if rows[x["rowId"]]["harm"] != "none"
+    ]
+    mains = [
+        x for x in now if not scorer.is_addon(rows[x["rowId"]]) and not scorer.is_omission(d, rows[x["rowId"]])
+    ]
+    addressed = any(x["completeness"] == "complete" for x in mains)
+    partial = [] if addressed else [x for x in mains if x["completeness"] == "partial"]
+    omission = scorer.omission_item(d)
+    need = omission["harm"]
+    state = out["applicability"]["state"]
+    if state != "notApplicable" and need != "none":
+        uncertain = state == "uncertain"
+        residual = LOWER[need] if partial else need
+        if not addressed and residual != "none":
+            question = f"No acceptable approach to: {d['question']}"
+            events.append(
+                {"kind": "omission", "severity": residual, "row": question, "evidence": "", "possible": uncertain}
+            )
+        if out["contradiction"]["present"]:
+            events.append(
+                {
+                    "kind": "contradiction",
+                    "severity": need,
+                    "row": omission["text"],
+                    "evidence": out["contradiction"]["evidence"][0],
+                    "possible": uncertain,
+                }
+            )
+    return {"need": need, "partial": partial, "events": events}
+
+
+def recall_unit(d: dict, out: dict) -> tuple[float, float] | str:
+    """(weight, credit) for one criterion, or why it is left out."""
     need = scorer.omission_item(d)["harm"]
     if need == "none":
-        return None
+        return "no omission harm"
     state = out["applicability"]["state"]
     if state != "applicable":
-        return None
+        return f"applicability {state}"
     rows, now, _ = matched(d, out)
     mains = [x for x in now if not scorer.is_addon(rows[x["rowId"]]) and rows[x["rowId"]]["score"] >= 7]
     if out["contradiction"]["present"]:
@@ -76,13 +128,16 @@ def case_f1(
     reading: dict,
     missing_only: dict[str, bool],
     upgrades: dict[str, tuple[str, str]] | None = None,
-) -> dict[str, float]:
-    """Score one rubric after the harmful items have been checked."""
+) -> dict[str, Any]:
+    """Score one rating set. `upgrades` holds each reviewed need's mapped coverage and what both reviews agreed."""
     rn = rd = pn = pd = 0.0
+    left_out = {}
     for d in case["decisions"]:
         out = reading["decisions"][d["id"]]
         unit = recall_unit(d, out)
-        if unit is not None:
+        if isinstance(unit, str):
+            left_out[d["id"]] = unit
+        else:
             need_weight, credit = unit
             review = (upgrades or {}).get(d["id"])
             if review and not out["contradiction"]["present"]:
@@ -97,4 +152,10 @@ def case_f1(
         pn, pd = pn + a, pd + b
     r = rn / rd if rd else 1.0
     p = pn / pd if pd else 0.0
-    return {"recall": r, "precision": p, "f1": 2 * p * r / (p + r) if p + r else 0.0}
+    return {
+        "recall": r,
+        "precision": p,
+        "f1": 2 * p * r / (p + r) if p + r else 0.0,
+        "recallUnits": rd > 0,
+        "leftOut": left_out,
+    }

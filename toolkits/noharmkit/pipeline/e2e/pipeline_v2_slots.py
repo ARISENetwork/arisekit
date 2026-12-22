@@ -99,11 +99,16 @@ def _clinicians(project: Project, case_id: str) -> list[Clinician]:
 
 
 def require_current_grading(project: Project, command: str) -> None:
-    """Refuse slot rating, severe review and tie settings on a project still on an earlier grading pipeline."""
+    """Refuse slot rating, grading and tie settings on a project still on an earlier grading pipeline."""
     from pipeline.e2e import text_v2_runtime
     if getattr(text_v2_runtime.for_project(project), "FREEZE", None) != "pipeline-v2":
         raise ValueError(f"{command} needs a project on the current grading; this project uses an earlier one. "
                          "Upgrade it first with tools/noharm.py upgrade")
+
+
+def tie_rule(project: Project) -> Literal["less", "more"]:
+    """How an even number of raters breaks ties: toward the less or the more severe value."""
+    return project.provenance().get("pipeline_v2", {}).get("tieRule", "less")
 
 
 def _recorded_base(project: Project, case_id: str) -> str | None:

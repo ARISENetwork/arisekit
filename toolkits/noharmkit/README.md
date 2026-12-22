@@ -9,13 +9,13 @@ Follow [Getting started](../../docs/getting-started.md) to run ARISEKit locally.
 ## How responses are graded
 
 Run `python tools/noharm.py grade PROJECT` after rating the rubric and judging
-responses. It computes local scores and previews optional automated reviews.
-Add `--yes` to send the remaining reviews to the selected provider.
+responses. It applies the rated rubric locally and previews the two automated
+reviews that make each score final. Add `--yes` to send the remaining reviews to
+the selected provider. `score` refreshes the scores without model calls.
 
-The [rubric grader](docs/runbook-e2e-mvp.md#rubric-grader) is uncalibrated.
-Validate severity and F1 on independent examples from your own benchmark
-before using either to compare models. The existing [`score` workflow](docs/runbook-e2e-mvp.md#pipeline-grading)
-remains available.
+[The grader](docs/runbook-e2e-mvp.md#how-the-grade-is-made) is uncalibrated
+outside the study it came from. Validate severity and F1 on independent examples
+from your own benchmark before using either to compare models.
 
 ## Technical references
 

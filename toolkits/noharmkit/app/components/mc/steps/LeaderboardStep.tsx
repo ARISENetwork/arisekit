@@ -14,7 +14,7 @@ import workspaceStyles from "../WelcomeWorkspace.module.css";
 import { TextV2Leaderboard, textV2LeaderboardRows, type TextV2LeaderboardRow } from "@/components/mc/TextV2Results";
 
 export function leaderboardExportRows(rows: TextV2LeaderboardRow[]): Record<string, unknown>[] {
-  return rows.map(row => ({ model: row.model, prompt: row.prompt ?? "", prompt_sha256: row.promptSha256 ?? "", scored: row.scored, expected: row.expected, optimal: row.optimal, noError: row.none, mild: row.mild, moderate: row.moderate, severe: row.severe, unresolved: row.unresolved, worstErrorLowerBound: row.worstErrorLowerBound, worstErrorUpperBound: row.worstErrorUpperBound, provisionalCount: row.provisional, meanF1: row.meanF1, severeReviewReadings: row.severeReviewReadings, clinicianReviewedReadings: row.clinicianReviewed, scoresBehindReview: row.scoresBehindReview, severeReviewPending: row.pending, notFinal: row.incomplete, moreThanThreeRaters: row.moreThanThreeSlots, earlierGrading: row.previousPipeline }));
+  return rows.map(row => ({ model: row.model, prompt: row.prompt ?? "", prompt_sha256: row.promptSha256 ?? "", scored: row.scored, expected: row.expected, optimal: row.optimal, noError: row.none, mild: row.mild, moderate: row.moderate, severe: row.severe, unresolved: row.unresolved, worstErrorLowerBound: row.worstErrorLowerBound, worstErrorUpperBound: row.worstErrorUpperBound, provisionalCount: row.provisional, meanF1: row.meanF1, clinicianReviewedReadings: row.clinicianReviewed, scoresBehindReview: row.scoresBehindReview, reviewsPending: row.pending, notFinal: row.incomplete, moreThanThreeRaters: row.moreThanThreeSlots, earlierGrading: row.previousPipeline }));
 }
 
 export default function LeaderboardStep({ bench }: { bench: Benchmark }) {

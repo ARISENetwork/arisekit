@@ -9,7 +9,7 @@ from pipeline.e2e import pipeline_v2_rate as rate
 def test_defaults_match_decisions() -> None:
     d = rate.defaults()
     assert d["judge"] == {"backend": "openai", "model": "gpt-6.1-sol", "reasoning_effort": "high"}
-    assert d["review"] == {"backend": "openrouter", "model": "anthropic/claude-opus-5.5", "reasoning_effort": "high"}
+    assert d["review"] == d["judge"]
     assert d["raters"] == {"sol": {"backend": "codex", "model": "gpt-6.1-sol"},
                            "gemini": {"backend": "openrouter", "model": "google/gemini-4-neon",
                                       "reasoning_effort": "high"},

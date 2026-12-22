@@ -5,46 +5,43 @@ import { scoreProvenance, scoreReasons, scoreTiles } from "../lib/text-v2-score-
 import type { TextV2Score } from "../lib/text-v2-results";
 import { eachCase } from "./cases";
 
-// The test project's GPT-6 Luna score on Case001: five criteria (C2 to C6), three rater slots.
+// A made-up score with five criteria (C2 to C6) and three rater slots.
+const COUNTED = { C6: { "no omission harm": 3 }, C4: { "applicability notApplicable": 3 } };
 const luna = {
-  freeze: "pipeline-v2", worstError: "none", worstErrorBounds: ["none", "moderate"], provisional: true, spread: ["none", "none"],
-  f1: 1, recall: 1, precision: 1, noRecallUnits: 0, recallLeftOut: { "possible (unmatched statement)": 3, "no omission harm": 3 },
-  reading: "judge", complete: true, final: true, slotCount: 3,
+  freeze: "pipeline-v2", scorer: "two-stage", worstError: "moderate", worstErrorBounds: ["moderate", "moderate"], provisional: false, spread: ["severe", "severe"],
+  f1: 0.9, recall: 1, precision: 0.8, rubricGrade: "severe", rubricMetrics: { f1: 0.7, recall: 0.6, precision: 0.8 }, noRecallUnits: 0, recallLeftOutBy: COUNTED,
+  reading: "judge", complete: true, final: true, slotCount: 3, reviewStatus: "complete", missingStepLabels: [],
+  reviews: [{ severity: "moderate", severe_share: 40, coverage: {} }, { severity: "mild", severe_share: 30, coverage: {} }],
   slots: [{ id: "model:sol", kind: "model", family: "sol" }, { id: "model:gemini", kind: "model", family: "gemini" }, { id: "model:opus", kind: "model", family: "opus" }],
-  models: { judge: { backend: "openrouter", model: "openai/gpt-6.1-sol" }, review: null },
+  models: { judge: { backend: "openrouter", model: "openai/gpt-6.1-sol" }, review: { backend: "openai", model: "gpt-6.1-sol", reasoning_effort: "high" } },
 } as unknown as TextV2Score;
+const pending = { ...luna, worstError: "severe", worstErrorBounds: ["severe", "severe"], f1: 0.7, recall: 0.6, final: false, reviewStatus: "pending", reviews: [], models: { ...luna.models, review: null } } as TextV2Score;
 const CRITERIA = ["C2", "C3", "C4", "C5", "C6"].map(id => ({ id, question: `${id} question` }));
 
 const LEFT_OUT: Array<{ label: string; score: TextV2Score; recallNote: string | undefined; tiles?: ReturnType<typeof scoreTiles>; reasons: (reasons: ReturnType<typeof scoreReasons>) => void }> = [
-  { label: "agreed aggregate: provisional worst error and each left-out reason counted once per criterion", score: luna, recallNote: "3 of 5 criteria counted",
+  { label: "a final score says what the reviews changed and names each criterion left out", score: luna, recallNote: "3 of 5 criteria counted",
     tiles: [
-      { label: "Worst error", value: "None", note: "provisional" },
-      { label: "F1", value: "1.000" },
+      { label: "Worst error", value: "Moderate" },
+      { label: "F1", value: "0.900" },
       { label: "Recall", value: "1.000", note: "3 of 5 criteria counted" },
-      { label: "Precision", value: "1.000" },
+      { label: "Precision", value: "0.800" },
     ],
     reasons: (all) => {
-      const reasons = all.map(r => r.text);
-      assert.equal(reasons[0], "The score is provisional: parts of the judgment are not settled yet, so the worst error may rise.");
-      assert.ok(reasons.includes("1 criterion left out of recall for now. The response has a statement outside the rubric that may cover it; if it does not, it counts as missed."));
-      assert.ok(reasons.includes("1 criterion left out of recall because the raters judged leaving it out harmless."));
-      assert.ok(reasons.includes("3 criteria counted toward recall."));
+      assert.equal(all[0].text, "The rubric's worst error was Severe. The two reviews called the response Moderate and Mild, and estimated that 40% and 30% of specialists would call it Severe. The final worst error is Moderate.");
+      assert.match(all[1].text, /raised recall from 0\.600 to 1\.000/);
+      assert.deepEqual(all.slice(2).map(r => r.criteria?.map(c => c.id)), [["C4"], ["C6"], ["C2", "C3", "C5"]]);
+      assert.equal(all[3].text, "Left out of recall because the raters judged leaving it out harmless.");
+      assert.equal(all[4].text, "All counted toward recall.");
     } },
-  { label: "split aggregate: raters who disagree on what to leave out are reported, not divided", score: { ...luna, recallLeftOut: { "no omission harm": 2 } } as TextV2Score, recallNote: undefined,
-    reasons: (all) => assert.match(all.map(r => r.text).join(" "), /raters differed on which criteria/) },
-  { label: "agreed per criterion: a rescored record names each criterion left out and the ones counted", score: { ...luna, recallLeftOutBy: { C6: { "no omission harm": 3 }, C4: { "possible (unmatched statement)": 3 } } } as TextV2Score, recallNote: "3 of 5 criteria counted",
+  { label: "before the reviews, the rubric's own result shows as not final", score: pending, recallNote: "3 of 5 criteria counted",
     reasons: (all) => {
-      const reasons = all.slice(1);
-      assert.deepEqual(reasons.map(r => r.criteria?.map(c => c.id)), [["C4"], ["C6"], ["C2", "C3", "C5"]]);
-      assert.match(reasons[0].text, /^Left out of recall for now/);
-      assert.equal(reasons[1].text, "Left out of recall because the raters judged leaving it out harmless.");
-      assert.equal(reasons[2].text, "All counted toward recall.");
+      assert.match(all[0].text, /two automated reviews have not finished/);
+      assert.equal(scoreTiles(pending, CRITERIA)[1].note, "not final");
     } },
-  { label: "split per criterion: a criterion only some raters leave out says how many", score: { ...luna, recallLeftOutBy: { C6: { "no omission harm": 2 } } } as TextV2Score, recallNote: undefined,
-    reasons: (all) => {
-      const [reason] = all.slice(1);
-      assert.equal(reason.text, "2 of 3 raters left it out of recall because leaving it out is harmless. Recall uses the median over raters.");
-    } },
+  { label: "a missing label leaves F1 blank and names the item", score: { ...luna, final: false, f1: null, recall: null, precision: null, missingStepLabels: ["Stop the drug."] } as TextV2Score, recallNote: undefined,
+    reasons: (all) => assert.equal(all.at(-1)!.text, 'F1 is blank until these items have a missing-step label: "Stop the drug."') },
+  { label: "a criterion only some raters leave out says how many", score: { ...luna, recallLeftOutBy: { C6: { "no omission harm": 2 } } } as TextV2Score, recallNote: undefined,
+    reasons: (all) => assert.equal(all[2].text, "2 of 3 raters left it out of recall because leaving it out is harmless. Recall uses the median over raters.") },
 ];
 
 test("score tiles and recall reasons by left-out shape", () => eachCase(LEFT_OUT, (c) => c.label, (c) => {
@@ -56,9 +53,9 @@ test("score tiles and recall reasons by left-out shape", () => eachCase(LEFT_OUT
 
 test("provenance names the raters and a judge outside the study setup", () => {
   assert.deepEqual(scoreProvenance(luna), [
-    "Rated by Sol, Gemini and Opus; every item rated, so the score is final.",
+    "Rated by Sol, Gemini and Opus; every item is rated and both reviews are in, so the score is final.",
     "Judged by GPT-6.1 Sol through OpenRouter at the provider's default effort.",
+    "Reviewed twice by gpt-6.1-sol through OpenAI at high effort.",
   ]);
-  const pending = { ...luna, reading: "judge (severe review pending)", final: false } as TextV2Score;
-  assert.match(scoreProvenance(pending)[0], /a severe review is pending, so the score is not final/);
+  assert.match(scoreProvenance(pending)[0], /two automated reviews are pending, so the score is not final/);
 });
