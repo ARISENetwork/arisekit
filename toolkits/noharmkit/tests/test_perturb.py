@@ -70,6 +70,13 @@ def test_candidates_failing_twice_are_kept_apart(monkeypatch: pytest.MonkeyPatch
     assert perturb.candidates_plan(proj, None, ROUTE) == ["Syn002"]
 
 
+def test_failures_in_the_same_second_are_both_kept(monkeypatch: pytest.MonkeyPatch, proj: Project) -> None:
+    monkeypatch.setattr(perturb, "now_iso", lambda _: "2000-01-01T00:00:00+00:00")
+    path = perturb.candidates_path(proj, "Syn002")
+    kept = [perturb._keep_failure(proj, path, {"attempt": n}) for n in (1, 2)]
+    assert [json.loads(p.read_text())["attempt"] for p in kept] == [1, 2]
+
+
 def test_apply_writes_study_records(monkeypatch: pytest.MonkeyPatch, proj: Project) -> None:
     selections = perturb.selections_csv(proj)
     selections.parent.mkdir(parents=True)

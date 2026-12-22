@@ -17,6 +17,7 @@ import time
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
+from uuid import uuid4
 
 from arisekit.common.files import atomic_write, check_destination
 from arisekit.common.hashing import sha256
@@ -69,9 +70,10 @@ def _write(project: Project, path: Path, text: str) -> None:
 
 
 def _keep_failure(project: Project, path: Path, record: dict[str, Any]) -> Path:
-    """A failed result goes to failed/<name>.<time>.json beside where a passing one would go."""
-    failed = path.parent / "failed" / f"{path.stem}.{now_iso('seconds').replace(':', '')}.json"
-    _write(project, failed, json_text(record))
+    """A failed result goes to failed/<name>.<time>.<random id>.json beside where a passing one would go."""
+    stamp = now_iso("seconds").replace(":", "")
+    failed = path.parent / "failed" / f"{path.stem}.{stamp}.{uuid4().hex[:8]}.json"
+    project.write_new(failed, record)
     return failed
 
 
