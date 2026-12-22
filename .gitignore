@@ -22,3 +22,5 @@ dist/
 /results/
 toolkits/noharmkit/projects/*
 !toolkits/noharmkit/projects/demo/
+test-results/
+playwright-report/
