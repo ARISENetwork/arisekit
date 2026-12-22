@@ -149,7 +149,7 @@ def write_candidates_csv(project: Project) -> Path:
         for c in record["candidates"]:
             writer.writerow((record["caseId"], c["id"], c["category"], c["description"]))
     path = candidates_csv(project)
-    _write(project, path, out.getvalue())
+    _write(project, path, "\ufeff" + out.getvalue())  # so Excel reads it as UTF-8
     return path
 
 
@@ -177,7 +177,7 @@ def generate_candidates(project: Project, case_ids: list[str] | None, route: Rou
 # Selections and rewrites
 def read_selections(project: Project, path: Path) -> dict[str, list[dict[str, Any]]]:
     """selections.csv by case: each case's rows sorted by candidate number and given perturb_id 0..N-1."""
-    with path.open(newline="") as handle:
+    with path.open(newline="", encoding="utf-8-sig") as handle:  # Excel adds a byte order mark
         reader = csv.DictReader(handle)
         if missing := [c for c in SELECTION_COLUMNS if c not in (reader.fieldnames or [])]:
             raise ValueError(f"{path}: missing columns {missing}; expected {list(SELECTION_COLUMNS)}")

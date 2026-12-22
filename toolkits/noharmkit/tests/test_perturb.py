@@ -50,7 +50,7 @@ def test_candidates_retry_once_on_count_then_keep_and_renumber(monkeypatch: pyte
     assert "{case_text}" not in calls[0]["prompt"]
     assert record["status"] == "pass" and record["count"] == 18
     assert [c["id"] for c in record["candidates"]] == list(range(1, 19))
-    rows = perturb.candidates_csv(proj).read_text().splitlines()
+    rows = perturb.candidates_csv(proj).read_text(encoding="utf-8-sig").splitlines()
     assert rows[0] == "CaseId,PerturbationId,Category,Description" and rows[1] == "Syn002,1,Age,change 0"
     assert perturb.candidates_plan(proj, None, ROUTE) == []
     with pytest.raises(ValueError, match="another case text, prompt, or route"):
@@ -100,6 +100,13 @@ def test_apply_writes_study_records(monkeypatch: pytest.MonkeyPatch, proj: Proje
     selections.write_text("CaseId,PerturbationId,Category,Description\nSyn002,4,Age,Age 40 → 46\n")
     with pytest.raises(ValueError, match="Syn002"):
         perturb.apply_plan(proj, perturb.read_selections(proj, selections), ROUTE)
+
+
+def test_selections_saved_by_excel_are_read(proj: Project, tmp_path: Path) -> None:
+    path = tmp_path / "s.csv"
+    path.write_text("CaseId,PerturbationId,Category,Description\r\nSyn002,1,Age,Age 40 → 45\r\n",
+                    encoding="utf-8-sig", newline="")
+    assert perturb.read_selections(proj, path)["Syn002"][0]["description"] == "Age 40 → 45"
 
 
 def test_selections_refuse_unknown_cases_and_repeats(proj: Project, tmp_path: Path) -> None:
