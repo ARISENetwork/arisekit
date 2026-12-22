@@ -12,12 +12,13 @@ from pathlib import Path
 from statistics import fmean
 from typing import Any
 
-from arisekit.common.files import check_destination
+from arisekit.common.files import atomic_write, check_destination
 from arisekit.common.hashing import json_sha256
 from arisekit.common.jsonio import (
     append_jsonl,
     duplicate_keys,
     extract_json,
+    json_text,
     read_jsonl,
     strict_json_object,
 )
@@ -118,12 +119,23 @@ def grading_inputs(path: Path) -> tuple[dict[str, bool], str]:
     if grading.keys() - {"missingStepOnly", "guidance"}:
         raise ValueError(f"{path.name}: expected missingStepOnly and optional guidance")
     flags = grading.get("missingStepOnly", {})
-    if not isinstance(flags, dict) or any(type(v) is not bool for v in flags.values()):
-        raise ValueError(f"{path.name}: missingStepOnly must map item text to true or false")
+    if not isinstance(flags, dict) or any(v is not None and type(v) is not bool for v in flags.values()):
+        raise ValueError(f"{path.name}: missingStepOnly must map item text to true or false, or null if undecided")
     guidance = grading.get("guidance", "")
     if not isinstance(guidance, str) or ("guidance" in grading and not guidance.strip()):
         raise ValueError(f"{path.name}: guidance must be text")
-    return flags, guidance.strip()
+    return {text: flag for text, flag in flags.items() if flag is not None}, guidance.strip()
+
+
+def add_blank_labels(project: Project, needed: dict[Path, set[str]]) -> None:
+    """Add each unlabeled item to its settings file as null, so a person only fills in true or false."""
+    for path, texts in needed.items():
+        grading = strict_json_object(path.read_text(), path.name) if path.exists() else {}
+        labels = grading.setdefault("missingStepOnly", {})
+        if missing := sorted(texts - labels.keys()):
+            labels.update(dict.fromkeys(missing))
+            check_destination(project.root, path)
+            atomic_write(path, json_text(grading).encode())
 
 
 def _worst(events: list[dict]) -> str:
@@ -308,16 +320,18 @@ def completed(answer: Answer, route: Route, saved: dict[str, dict]) -> tuple[lis
             problems.append(
                 f"{answer.identity['model']} {answer.identity['id']} trial {answer.identity['trial']}: "
                 f"{job['role']} review {receipt['status']}: {receipt['error']}"
+                + (". Add --retry-invalid to grade --yes to send it again" if receipt["status"] == "invalid" else "")
             )
     return (readings if len(readings) == len(REVIEWS) else []), problems
 
 
 def prepare(project: Project, route: Route) -> dict[str, dict]:
-    """Every review the project needs, by request key. Checks the whole project before anything is sent."""
+    """Every review the project needs, by request key. Checks the whole project before anything is sent, and lists
+    items that still need a missing-step label in their settings file. Labels affect only F1, so reviews go ahead."""
     require_current_grading(project, "grade")
     base = {item["id"]: item["metadata"]["base_id"] for item in project.items()}
     jobs, problems = {}, []
-    unlabeled = set()
+    unlabeled: dict[Path, set[str]] = {}
     for model in project.model_names():
         responses, passed, issues = coverage(project, model)
         problems.extend(issues)
@@ -331,14 +345,12 @@ def prepare(project: Project, route: Route) -> dict[str, dict]:
                 problems.append(f"{model}: {error}")
                 continue
             answer.slots.tables()  # raises when a rater has unrated items
-            name = grading_path(project, answer.identity["caseId"], answer.identity["rubric"]).name
-            unlabeled.update((name, text) for text in answer.unlabeled)
+            path = grading_path(project, answer.identity["caseId"], answer.identity["rubric"])
+            unlabeled.setdefault(path, set()).update(answer.unlabeled)
             jobs.update({job["key"]: job for job in requests(answer, route).values()})
-    if unlabeled:
-        problems.append("Is the harm solely due to a missing step? Set missingStepOnly to true or false in:")
-        problems.extend(f"  {name}: {text}" for name, text in sorted(unlabeled))
     if problems or not jobs:
         raise ValueError("\n".join(problems) or "No judged responses. Collect responses and run judge first.")
+    add_blank_labels(project, unlabeled)
     return jobs
 
 

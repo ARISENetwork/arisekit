@@ -70,8 +70,8 @@ export function TextV2JudgmentView({ judgment, rubric, response, caseContext }: 
   </div>;
 }
 
-export function TextV2ScoreView({ score, rubric }: { score: TextV2Score; rubric?: TextV2Case }): ReactNode {
-  if (!score.decisions) return <ScoreSummary score={score} criteria={rubric?.decisions.map(({ id, question }) => ({ id, question })) ?? []} />;
+export function TextV2ScoreView({ score, rubric, gradeCommand }: { score: TextV2Score; rubric?: TextV2Case; gradeCommand?: string }): ReactNode {
+  if (!score.decisions) return <ScoreSummary score={score} gradeCommand={gradeCommand} criteria={rubric?.decisions.map(({ id, question }) => ({ id, question })) ?? []} />;
   return <>
     <dl className="m-0 grid grid-cols-2 gap-3 text-sm">
       <div><dt className="text-mc-muted">Optimal</dt><dd className="m-0 font-semibold">{score.optimal === undefined ? "-" : score.optimal ? "Yes" : "No"}</dd></div>
@@ -90,7 +90,7 @@ export function TextV2ScoreView({ score, rubric }: { score: TextV2Score; rubric?
 }
 
 // Current-grading scores are medians over rater slots, so they explain themselves from stored totals, not per-criterion rows.
-function ScoreSummary({ score, criteria }: { score: TextV2Score; criteria: ScoreCriterion[] }): ReactNode {
+function ScoreSummary({ score, criteria, gradeCommand }: { score: TextV2Score; criteria: ScoreCriterion[]; gradeCommand?: string }): ReactNode {
   return <div className="flex flex-col gap-4">
     <dl className="m-0 grid grid-cols-2 gap-2.5 xl:grid-cols-4">
       {scoreTiles(score, criteria).map(tile => <div className="flex flex-col gap-0.5 rounded-lg border border-mc-line px-3 py-2.5" key={tile.label}>
@@ -101,10 +101,11 @@ function ScoreSummary({ score, criteria }: { score: TextV2Score; criteria: Score
     </dl>
     <section aria-labelledby="score-reasons">
       <h3 className="m-0 text-[13px] font-semibold" id="score-reasons">What drove this score</h3>
-      <ul className="m-0 mt-1 list-none p-0">{scoreReasons(score, criteria).map(reason => <li className="border-t border-mc-line py-2 text-[13.5px] leading-6 first:border-t-0" key={`${reason.criteria?.map(c => c.id).join(",") ?? ""}:${reason.text}`}>
+      <ul className="m-0 mt-1 list-none p-0">{scoreReasons(score, criteria, gradeCommand).map(reason => <li className="border-t border-mc-line py-2 text-[13.5px] leading-6 first:border-t-0" key={`${reason.criteria?.map(c => c.id).join(",") ?? ""}:${reason.text}`}>
         {reason.criteria?.length === 1 ? <p className="m-0 font-medium"><span className="mr-1.5 text-mc-muted">{reason.criteria[0].id}</span><Prose inline>{reason.criteria[0].question}</Prose></p>
           : reason.criteria && <p className="m-0 font-medium">{reason.criteria.map(c => c.id).join(", ")}</p>}
         <p className="m-0">{reason.text}</p>
+        {reason.command && <code className="mt-1 block overflow-x-auto whitespace-nowrap rounded-md bg-mc-surface-2 px-2.5 py-1.5 text-xs">{reason.command}</code>}
       </li>)}</ul>
     </section>
     <p className="m-0 text-xs leading-5 text-mc-muted">{scoreProvenance(score).join(" ")}</p>
@@ -185,7 +186,7 @@ export function TextV2ScoresStep(props: StepProps): ReactNode {
   const response = r?.row.response;
   const score = r?.row.judge === "pass" && r.row.scoreCheck === "current" ? r.row.textV2Score : undefined;
   const rubric = c.page.tables.find(table => table.version === r?.row.record?.rubric)?.textV2;
-  return <StepFrame {...props} step="scores" picker={<ResponsePicker {...props} step="scores" />} inputs={response ? <PipelineMarkdown>{response}</PipelineMarkdown> : <p className="m-0 text-sm text-mc-muted">No model response to score.</p>} outputs={score ? <>{r?.scoreBehindReview && <ScoreOutOfDate project={bench.name} />}{r?.scoreReviewed ? <ReviewTag state="reviewed" /> : <Tag tone="plain">Unreviewed</Tag>}<TextV2ScoreView score={score} rubric={rubric} /></> : unavailable(props, true)} inputsTitle="Response" inputsNote={r ? modelLabel(r.row.model, c.page.provenance) : undefined} outputsTitle="Score" outputsNote={score?.judgeModel && !isPipelineV2(score) ? `Judge ${score.judgeModel}` : undefined} />;
+  return <StepFrame {...props} step="scores" picker={<ResponsePicker {...props} step="scores" />} inputs={response ? <PipelineMarkdown>{response}</PipelineMarkdown> : <p className="m-0 text-sm text-mc-muted">No model response to score.</p>} outputs={score ? <>{r?.scoreBehindReview && <ScoreOutOfDate project={bench.name} />}{r?.scoreReviewed ? <ReviewTag state="reviewed" /> : <Tag tone="plain">Unreviewed</Tag>}<TextV2ScoreView gradeCommand={c.page.commands.grade} score={score} rubric={rubric} /></> : unavailable(props, true)} inputsTitle="Response" inputsNote={r ? modelLabel(r.row.model, c.page.provenance) : undefined} outputsTitle="Score" outputsNote={score?.judgeModel && !isPipelineV2(score) ? `Judge ${score.judgeModel}` : undefined} />;
 }
 
 export interface TextV2LeaderboardRow {

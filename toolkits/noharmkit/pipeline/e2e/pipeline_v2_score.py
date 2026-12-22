@@ -122,9 +122,19 @@ def score(caseset: Path, allow_partial: bool = False) -> tuple[Path | None, list
     return project.report_path, problems
 
 
+def _stored(project: Project) -> list[dict[str, Any]]:
+    return [row for model in project.model_names() for row in read_jsonl(project.scored_path(model))]
+
+
 def not_final(project: Project) -> int:
     """How many stored scores are still provisional."""
-    return sum(not row["final"] for model in project.model_names() for row in read_jsonl(project.scored_path(model)))
+    return sum(not row["final"] for row in _stored(project))
+
+
+def unlabeled_files(project: Project) -> list[str]:
+    """Settings files with items that still need a missing-step label."""
+    return sorted({str(two_stage.grading_path(project, row["caseId"], row["rubric"]).relative_to(project.root))
+                   for row in _stored(project) if row["missingStepLabels"]})
 
 
 def _render(rows: list[dict[str, Any]], tie: str, problems: list[str], review_problems: list[str]) -> str:
@@ -153,7 +163,8 @@ def _render(rows: list[dict[str, Any]], tie: str, problems: list[str], review_pr
     lines += ["", f"Ties between an even number of raters break toward the {'less' if tie == 'less' else 'more'} severe level."]
     if labels := sorted({(f"{x['caseId']}.{x['rubric']}.grading.json", text)
                          for r in rows for x in r["scored"] for text in x["missingStepLabels"]}):
-        lines += ["", "F1 needs a missing-step label for these items:", *[f"- {name}: {text}" for name, text in labels]]
+        lines += ["", "F1 is blank until these items are labeled. Is the harm solely due to a missing step? Set true or false in "
+                  "`answer-tables/`:", *[f"- {name}: {text}" for name, text in labels]]
     if review_problems:
         lines += ["", "Review errors:", *[f"- {p}" for p in review_problems]]
     if problems:

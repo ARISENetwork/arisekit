@@ -125,7 +125,7 @@ export interface ResponseRow {
   outdated?: OutdatedReason;
 }
 
-export interface StageCommands { import: string; generate: string; inference: string; judge: string; score: string }
+export interface StageCommands { import: string; generate: string; inference: string; judge: string; score: string; grade: string }
 
 export interface CasesetSummary { name: string; answerTable: boolean; cases: number; updatedAt: string | null; clinicianReviewed: boolean; provisional: boolean }
 

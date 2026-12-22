@@ -4,7 +4,7 @@ import type { TextV2Score, TextV2Severity } from "./text-v2-results";
 // Plain-language readouts of a current-grading score record, built only from its stored fields.
 export interface ScoreTile { label: string; value: string; note?: string }
 export interface ScoreCriterion { id: string; question: string }
-export interface ScoreReason { criteria?: ScoreCriterion[]; text: string }
+export interface ScoreReason { criteria?: ScoreCriterion[]; text: string; command?: string }
 
 export const severity = (value: TextV2Severity | null): string => value === null ? "Unresolved" : value[0].toUpperCase() + value.slice(1);
 const fixed = (value: number | null | undefined): string => value == null ? "-" : value.toFixed(3);
@@ -62,23 +62,29 @@ function namedReasons(by: Record<string, Record<string, number>>, slots: number,
 }
 
 // What the two automated reviews changed, or that they have not run.
-function reviewReasons(score: TextV2Score): ScoreReason[] {
+function reviewReasons(score: TextV2Score, gradeCommand?: string): ScoreReason[] {
   const [first, second] = score.reviews ?? [];
-  if (!first || !second) return [{ text: "The two automated reviews have not finished, so severity and F1 are the rubric's own." }];
+  if (!first || !second) {
+    const text = "The two automated reviews have not finished, so severity and F1 are the rubric's own.";
+    if (score.reviewStatus !== "pending" || !gradeCommand) return [{ text }];
+    return [{ text: `${text} The app does not send them. To finish, run this in a terminal from the NOHARMKit folder. It makes two model calls per response.`, command: gradeCommand }];
+  }
   const reasons: ScoreReason[] = [{ text: `The rubric's worst error was ${severity(score.rubricGrade ?? null)}. The two reviews called the response ${severity(first.severity)} and ${severity(second.severity)}, and estimated that ${first.severe_share}% and ${second.severe_share}% of specialists would call it Severe. The final worst error is ${severity(score.worstError)}.` }];
   const before = score.rubricMetrics?.recall;
   if (before != null && score.recall != null && score.recall > before) reasons.push({ text: `Both reviews agreed that the response met needs the rubric had missed or credited only in part, which raised recall from ${fixed(before)} to ${fixed(score.recall)}.` });
   return reasons;
 }
 
-export function scoreReasons(score: TextV2Score, criteria: ScoreCriterion[]): ScoreReason[] {
+export function scoreReasons(score: TextV2Score, criteria: ScoreCriterion[], gradeCommand?: string): ScoreReason[] {
   const [low, high] = score.worstErrorBounds;
   const reasons: ScoreReason[] = [];
   if (low !== high) reasons.push({ text: "The score is provisional: parts of the judgment are not settled yet, so the worst error may rise." });
-  reasons.push(...reviewReasons(score));
+  reasons.push(...reviewReasons(score, gradeCommand));
   if (score.spread && score.spread[0] !== score.spread[1]) reasons.push({ text: `The raters disagreed: their worst errors ranged from ${severity(score.spread[0])} to ${severity(score.spread[1])}. The rubric's result uses the median.` });
   if (score.missingStepLabels?.length) {
-    reasons.push({ text: `F1 is blank until these items have a missing-step label: ${score.missingStepLabels.map(text => `"${text}"`).join(", ")}` });
+    const file = `answer-tables/${score.caseId}.${score.rubric}.grading.json`;
+    const items = score.missingStepLabels.map(text => `"${text}"`).join(", ");
+    reasons.push({ text: `F1 is blank until these items are labeled in ${file}, where grade lists them. Set true if the harm comes only from a missing step, else false, then compute scores again. Items: ${items}` });
     return reasons;
   }
   if (score.recallLeftOutBy) reasons.push(...namedReasons(score.recallLeftOutBy, score.slotCount ?? 1, criteria));

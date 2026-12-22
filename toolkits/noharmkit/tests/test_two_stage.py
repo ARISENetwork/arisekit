@@ -196,17 +196,20 @@ def test_missing_key_leaves_the_review_route_alone(tmp_path: Path, monkeypatch: 
     assert g.review_route(p) != ROUTE
 
 
-def test_unlabeled_harmful_item_blocks_reviews_and_f1_but_not_severity(
-    tmp_path: Path, calls: list, capsys: pytest.CaptureFixture[str]
-) -> None:
+def test_unlabeled_harmful_item_leaves_only_f1_blank(tmp_path: Path, calls: list) -> None:
     p = project(tmp_path / "p", flags=False)
-    with pytest.raises(SystemExit, match="2"):
+    settings = g.grading_path(p, CASE, "run1")
+    settings.write_text(json.dumps({"guidance": GUIDE}))
+    with pytest.raises(SystemExit, match="1"):
         run(p, "--yes")
-    assert capsys.readouterr().err.count(ACTION) == 1 and not calls
-    report, problems = score(p.root)
     row = scores(p)[0]
-    assert not problems and ACTION in report.read_text()
-    assert row["worstError"] == "severe" and row["f1"] is None and row["missingStepLabels"] == [ACTION]
+    assert len(calls) == 4 and ACTION in p.report_path.read_text()
+    assert row["worstError"] == "mild" and row["f1"] is None and not row["final"]
+    assert json.loads(settings.read_text()) == {"guidance": GUIDE, "missingStepOnly": {ACTION: None}}
+    settings.write_text(settings.read_text().replace("null", "true"))
+    run(p, "--yes")
+    assert len(calls) == 4 and all(r["final"] and r["f1"] is not None for r in scores(p))
+    assert json.loads(settings.read_text())["missingStepOnly"] == {ACTION: True}
 
 
 @pytest.mark.parametrize(

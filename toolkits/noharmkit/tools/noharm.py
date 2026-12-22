@@ -422,6 +422,8 @@ def _grade(args: argparse.Namespace, ap: argparse.ArgumentParser) -> None:
     print(f"{remaining} reviews outstanding with {_route_text(chosen)}"
           + ("; rerun with --yes to send them" if remaining and not args.yes else ""))
     _report(*score.score(args.project))
+    if files := pipeline_v2_score.unlabeled_files(proj):
+        print(f"F1 needs labels: set each null to true or false in {', '.join(files)}, then run score")
     if args.yes and pipeline_v2_score.not_final(proj):
         sys.exit(1)
 

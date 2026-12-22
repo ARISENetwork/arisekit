@@ -36,16 +36,17 @@ const LEFT_OUT: Array<{ label: string; score: TextV2Score; recallNote: string | 
   { label: "before the reviews, the rubric's own result shows as not final", score: pending, recallNote: "3 of 5 criteria counted",
     reasons: (all) => {
       assert.match(all[0].text, /two automated reviews have not finished/);
+      assert.equal(all[0].command, "GRADE");
       assert.equal(scoreTiles(pending, CRITERIA)[1].note, "not final");
     } },
-  { label: "a missing label leaves F1 blank and names the item", score: { ...luna, final: false, f1: null, recall: null, precision: null, missingStepLabels: ["Stop the drug."] } as TextV2Score, recallNote: undefined,
-    reasons: (all) => assert.equal(all.at(-1)!.text, 'F1 is blank until these items have a missing-step label: "Stop the drug."') },
+  { label: "a missing label leaves F1 blank and names the item", score: { ...luna, final: false, f1: null, recall: null, precision: null, missingStepLabels: ["Stop the drug."], caseId: "Syn001", rubric: "run1" } as TextV2Score, recallNote: undefined,
+    reasons: (all) => assert.match(all.at(-1)!.text, /answer-tables\/Syn001\.run1\.grading\.json.* Items: "Stop the drug\."$/) },
   { label: "a criterion only some raters leave out says how many", score: { ...luna, recallLeftOutBy: { C6: { "no omission harm": 2 } } } as TextV2Score, recallNote: undefined,
     reasons: (all) => assert.equal(all[2].text, "2 of 3 raters left it out of recall because leaving it out is harmless. Recall uses the median over raters.") },
 ];
 
 test("score tiles and recall reasons by left-out shape", () => eachCase(LEFT_OUT, (c) => c.label, (c) => {
-  c.reasons(scoreReasons(c.score, CRITERIA));
+  c.reasons(scoreReasons(c.score, CRITERIA, "GRADE"));
   const tiles = scoreTiles(c.score, CRITERIA);
   if (c.tiles) assert.deepEqual(tiles, c.tiles);
   assert.equal(tiles[2].note, c.recallNote);

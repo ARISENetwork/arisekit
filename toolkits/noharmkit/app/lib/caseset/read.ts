@@ -293,6 +293,7 @@ export function stageCommands(dir: string, caseId = "<ID>", judge = judgeCommand
     inference: `${py} tools/run_inference.py ${cs} --model <litellm-model-id>`,
     judge,
     score: `${py} tools/noharm.py score ${cs}`,
+    grade: `${py} tools/noharm.py grade ${cs} --yes`,
   };
 }
 

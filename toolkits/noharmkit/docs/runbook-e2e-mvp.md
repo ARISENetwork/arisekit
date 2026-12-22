@@ -320,7 +320,6 @@ Every stage below shows its plan and calls no provider until you add `--yes`.
 .venv/bin/python tools/noharm.py judge projects/my-benchmark --backend openai --model gpt-6.1-sol
 .venv/bin/python tools/noharm.py grade projects/my-benchmark
 .venv/bin/python tools/noharm.py grade projects/my-benchmark --yes
-.venv/bin/python tools/noharm.py score projects/my-benchmark
 .venv/bin/python tools/noharm.py settings projects/my-benchmark --tie-rule more
 ```
 
@@ -361,14 +360,15 @@ compare models.
 
 For each action rated harmful by any rater and matched to a response, ask
 **Is the harm solely due to a missing step?** Use `true` for an omission
-alone and `false` if the action itself also causes harm. `grade` lists
-missing labels by filename and item text and sends no reviews until they are
-set. `score` still reports severity but leaves F1 blank.
+alone and `false` if the action itself also causes harm.
 
-Put the answers in `answer-tables/CASE.LABEL.grading.json`, beside the shared
-rubric `CASE.LABEL.json`. Do not add them to the rubric file: changing that
-file stops the toolkit from recognizing a rubric made before a case edit.
-Replace the example keys with exact item text.
+`grade` adds every item that needs an answer to
+`answer-tables/CASE.LABEL.grading.json`, beside the shared rubric
+`CASE.LABEL.json`, with the value `null`. Change each `null` to `true` or
+`false`, then run `score`. Until then F1 is blank. The reviews do not use these
+labels, so they go ahead without them. You can add guidance to the same file.
+Do not add either to the rubric file: changing that file stops the toolkit from
+recognizing a rubric made before a case edit.
 
 ```json
 {

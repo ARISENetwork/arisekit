@@ -8,10 +8,23 @@ Follow [Getting started](../../docs/getting-started.md) to run ARISEKit locally.
 
 ## How responses are graded
 
-Run `python tools/noharm.py grade PROJECT` after rating the rubric and judging
-responses. It applies the rated rubric locally and previews the two automated
-reviews that make each score final. Add `--yes` to send the remaining reviews to
-the selected provider. `score` refreshes the scores without model calls.
+1. At least three raters, model or clinician, rate every rubric item.
+2. A judge matches each response to the rubric. This gives a first worst error
+   and F1, taken as the median over the raters.
+3. Two automated reviews read the whole response. They set the final worst error
+   and can raise recall.
+
+A score stays provisional until all three steps are done and each harmful item
+the response matched is labeled as a missing step or not. The app shows
+provisional scores, but the reviews are sent from the command line:
+
+```bash
+.venv/bin/python tools/noharm.py grade projects/PROJECT        # preview, no model calls
+.venv/bin/python tools/noharm.py grade projects/PROJECT --yes  # two model calls per response
+```
+
+New projects use this grading. Older projects keep their earlier scores, labeled
+as the previous pipeline, until you [upgrade them](docs/runbook-e2e-mvp.md#pipeline-grading).
 
 [The grader](docs/runbook-e2e-mvp.md#how-the-grade-is-made) is uncalibrated
 outside the study it came from. Validate severity and F1 on independent examples
@@ -21,7 +34,7 @@ from your own benchmark before using either to compare models.
 
 - [API execution and scoring](docs/api-execution.md): model setup, runtime requirements, checkpoints, and recovery.
 - [Dataset format](docs/agent-skills.md#dataset-format): case inputs and supported fields.
-- [Rubric authoring rules](docs/contracts/rubric-authoring-rules.md): rubric structure and rating rules.
+- [Rubric authoring rules](docs/contracts/rubric-authoring-rules.md): rubric structure and rating rules. Its scoring section (S2) covers only projects on the previous pipeline.
 - [Upstream provenance](INTEGRATION.md): source versions and compatibility boundaries.
 
 ## Data privacy
