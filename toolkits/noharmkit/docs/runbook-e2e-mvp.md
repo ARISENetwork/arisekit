@@ -292,9 +292,9 @@ Review status is separate from judgment authority; statistical claims follow the
 
 ## Pipeline grading
 
-New projects grade text rubrics with the study's pipeline. Older projects keep
-the earlier judge and scorer until you run `upgrade`. On these projects
-`judge` and `score` work as above, with these differences:
+Text-rubric projects can use the [rubric grader](#rubric-grader) after
+rating and judging or the `severe-review` and `score` workflow below. Older projects keep their original judge and scorer until you
+run `upgrade`.
 
 - The judge and the scorer use one shared rubric per case: the latest reviewed
   clinician rubric, else the project's base rubric. Pass `--rubric` only to
@@ -343,6 +343,86 @@ Every stage below shows its plan and calls no provider until you add `--yes`.
   report. The case can then be collected, judged, and scored again in the same
   project. After an edit, a case is judged against the newest rubric generated
   since.
+
+## Rubric grader
+
+Start with judged responses and complete ratings on the shared text rubric.
+Each rating set needs at least one criterion with nonzero omission harm.
+The existing `rate-slots` and `judge` commands have their own costs.
+
+```bash
+python tools/noharm.py grade projects/my-benchmark
+```
+
+This computes local grades and F1, checks saved reviews and reports how many
+optional calls remain. Add `--yes` only if the provider is approved to receive
+your task, answer, findings and guidance. The grader sends this text as
+supplied. It does not anonymize it. Use `--route BACKEND/MODEL[@EFFORT]` to
+override the toolkit's judge default. Repeat the command with the same route
+to resume. Transport failures can be retried. Invalid replies stay on file
+and require inspection.
+
+### Rubric inputs
+
+For each action rated harmful by any rater and matched to a response, ask
+**Is the harm solely due to a missing step?** Use `true` for an omission
+alone and `false` if the action itself also causes harm. The grader lists
+missing decisions by filename and item text before sending any reviews.
+
+Place `grading` beside `record` in the shared rubric file. For a plain rubric,
+wrap the original object under `record` unchanged. Preserve any existing
+review metadata. This example shows only the new property. Replace the
+example keys with exact item text.
+
+```json
+{
+  "grading": {
+    "missingStepOnly": {
+      "Item with a missing step only": true,
+      "Item with harm from the action itself": false
+    },
+    "guidance": "Optional task-specific instructions for the context review."
+  }
+}
+```
+
+Only the current shared rubric supplies these inputs. Check them after
+changing rubrics. Changing a missing-step flag recomputes F1 locally.
+Editing guidance changes only the context review request.
+
+### Interpretation
+
+- **Rubric grade** is the median worst definite error across rating sets.
+  A partial main approach reduces an omission by one tier. The project tie
+  rule applies when the number of raters is even.
+- **Rubric F1** combines precision and recall within each rating set using
+  weights 1:2:4:8. A missing step alone adds no extra harm penalty to
+  precision. Each metric is summarized separately across ratings.
+- **Optional reviews** use two prompts per answer on the selected route.
+  One checks the evidence for the rubric findings. The other considers the
+  whole answer and any supplied guidance. The report keeps their judgments
+  separate from the rubric grade. Agreement between prompts on one model
+  does not establish expert agreement.
+- **Reviewed F1** requires two valid replies. For an omission with partial
+  or unmatched evidence, recall credit can increase only if both reviews
+  agree on better coverage of the same need, the original credit matches
+  its mapping and there is no contradiction. Precision stays unchanged.
+
+Under `results/two-stage/`, see `report.md` for coverage, `scores.jsonl`
+for per-trial results, `reviews.jsonl` for provider replies and
+`provenance.json` for scoring settings. Keep these files private.
+`grade` refreshes the scores and report for the selected route. It leaves
+the earlier `score` outputs and saved judgments intact.
+
+### Validation before use
+
+These are provisional automated scores. Set aside representative cases
+before tuning the rubric or prompts. Have independent experts rate their
+answers and item coverage without seeing automated scores. Keep repeated
+trials of one case together. Compare severity by tier and check omissions,
+commissions and item credit separately. Report missing reviews and compare
+both F1 measures on the same completed answers. Repeat validation when the
+task distribution, model, instructions or rubric changes.
 
 ## Identity and failures
 

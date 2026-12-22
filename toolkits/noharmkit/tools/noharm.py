@@ -9,16 +9,47 @@ from pathlib import Path
 from typing import NamedTuple
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from pipeline.backends import (BACKEND_HELP, BACKENDS, JUDGE_DEFAULT_EFFORT, JUDGE_DEFAULT_MODELS,
-                               REASONING_EFFORT_BACKENDS, Route, route)
-from pipeline.e2e import committee as committee_module
-from pipeline.e2e import (generate, import_rubric, judge, pipeline_v2_rate, pipeline_v2_review, pipeline_v2_slots,
-                          pipeline_v2_upgrade, project, rand, score, text_v2, text_v2_rating, text_v2_runtime, view)
-from pipeline.e2e.constants import KIT_ROOT
-from tools import supersede
-from tools.cli import case_id, load_env, new_project, positive_int, rating_tag, require, rubric_label
 from arisekit.common.files import snapshot
 from arisekit.common.jsonio import read_json
+
+from pipeline.backends import (
+    BACKEND_HELP,
+    BACKENDS,
+    JUDGE_DEFAULT_EFFORT,
+    JUDGE_DEFAULT_MODELS,
+    REASONING_EFFORT_BACKENDS,
+    Route,
+    route,
+)
+from pipeline.e2e import committee as committee_module
+from pipeline.e2e import (
+    generate,
+    import_rubric,
+    judge,
+    pipeline_v2_rate,
+    pipeline_v2_review,
+    pipeline_v2_slots,
+    pipeline_v2_upgrade,
+    project,
+    rand,
+    score,
+    text_v2,
+    text_v2_rating,
+    text_v2_runtime,
+    two_stage,
+    view,
+)
+from pipeline.e2e.constants import KIT_ROOT
+from tools import supersede
+from tools.cli import (
+    case_id,
+    load_env,
+    new_project,
+    positive_int,
+    rating_tag,
+    require,
+    rubric_label,
+)
 
 COMMITTEE_FILE = committee_module.DEFAULT_COMMITTEE.relative_to(KIT_ROOT).as_posix()  # shown in --help
 # --committee values that are not a path: no committee (generate only), or the bundled committee file.
@@ -152,6 +183,12 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--route", action="append", default=[], metavar="STAGE=BACKEND/MODEL[@EFFORT]",
                    help="override a route (stages: sol, gemini, opus, judge, review)")
     p.add_argument("--yes", action="store_true", help="approve the provider spend and run the upgrade")
+
+    p = sub.add_parser("grade", help="grade locally and preview optional reviews")
+    p.add_argument("project", type=Path)
+    p.add_argument("--route", metavar="BACKEND/MODEL[@EFFORT]", help="override the review route")
+    p.add_argument("--workers", type=positive_int, help="concurrent provider calls")
+    p.add_argument("--yes", action="store_true", help="approve provider spend for outstanding reviews")
 
     p = sub.add_parser("judge", help="map every response onto the rubric")
     p.add_argument("project", type=Path)
@@ -392,6 +429,29 @@ def _severe_review(args: argparse.Namespace, ap: argparse.ArgumentParser) -> Non
         sys.exit(1)
 
 
+def _two_stage_route(args: argparse.Namespace) -> Route:
+    if not args.route:
+        return pipeline_v2_rate.defaults()["judge"]
+    backend, _, spec = args.route.partition("/")
+    model, _, effort = spec.partition("@")
+    if not model:
+        raise ValueError("Expected BACKEND/MODEL[@EFFORT]")
+    return route(backend, model, effort or None)
+
+
+def _grade(args: argparse.Namespace, ap: argparse.ArgumentParser) -> None:
+    try:
+        report, problems = two_stage.grade(project.Project(args.project), _two_stage_route(args),
+                                           approve=args.yes, workers=args.workers)
+    except (ValueError, OSError, RuntimeError) as error:
+        ap.error(str(error))
+    print(report)
+    for problem in problems:
+        print(problem, file=sys.stderr)
+    if problems:
+        sys.exit(1)
+
+
 def _upgrade(args: argparse.Namespace, ap: argparse.ArgumentParser) -> None:
     try:
         defaults = pipeline_v2_rate.defaults()
@@ -499,7 +559,7 @@ def _view(args: argparse.Namespace, ap: argparse.ArgumentParser) -> None:
 STAGES: dict[str, Callable[[argparse.Namespace, argparse.ArgumentParser], None]] = {
     "create": _create, "snapshot": _snapshot, "import": _import, "import-rubric": _import_rubric,
     "generate": _generate, "rate": _rate, "rate-slots": _rate_slots,
-    "severe-review": _severe_review, "upgrade": _upgrade,
+    "severe-review": _severe_review, "upgrade": _upgrade, "grade": _grade,
     "judge": _judge, "score": _score, "settings": _settings, "replace-outdated": _replace_outdated, "view": _view,
 }
 

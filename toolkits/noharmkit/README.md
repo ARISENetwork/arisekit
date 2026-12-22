@@ -8,16 +8,14 @@ Follow [Getting started](../../docs/getting-started.md) to run ARISEKit locally.
 
 ## How responses are graded
 
-Text-rubric responses are graded the way the NOHARM study grades them. A judge
-reads each response against the rubric. Three raters (model or clinician) rate
-every rubric item. Each response gets a worst error, taken as the median over
-the raters, and an F1 score. When the median says severe, a second model
-rechecks the judge in a severe review. A grade is final only when every rater
-has rated every item and no severe review is waiting.
+Run `python tools/noharm.py grade PROJECT` after rating the rubric and judging
+responses. It computes local scores and previews optional automated reviews.
+Add `--yes` to send the remaining reviews to the selected provider.
 
-New projects use this grading. Older projects keep their earlier scores,
-labeled as the previous pipeline, until you upgrade them. The runbook lists the
-commands: [Pipeline grading](docs/runbook-e2e-mvp.md#pipeline-grading).
+The [rubric grader](docs/runbook-e2e-mvp.md#rubric-grader) is uncalibrated.
+Validate severity and F1 on independent examples from your own benchmark
+before using either to compare models. The existing [`score` workflow](docs/runbook-e2e-mvp.md#pipeline-grading)
+remains available.
 
 ## Technical references
 
