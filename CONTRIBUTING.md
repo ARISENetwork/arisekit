@@ -6,6 +6,7 @@ Follow the [local setup](README.md#run-locally) and activate the contributor Pyt
 python -m pytest tests -m 'not study and not slow and not live' --strict-markers
 npm run build
 npm test
+npm run test:e2e --prefix toolkits/noharmkit/app  # first time: npx --prefix toolkits/noharmkit/app playwright install chromium
 (cd toolkits/noharmkit && python -m pytest -c /dev/null --rootdir=. tests)
 ```
 

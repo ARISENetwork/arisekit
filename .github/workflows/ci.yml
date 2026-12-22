@@ -85,19 +85,8 @@ jobs:
       - name: Test the NOHARMKit toolkit
         working-directory: toolkits/noharmkit
         run: python -m pytest -c /dev/null --rootdir=. tests
-      - name: Start the built app and load its pages
-        run: |
-          npm start > "$RUNNER_TEMP/app.log" 2>&1 &
-          server=$!
-          trap 'kill "$server"' EXIT
-          for _ in $(seq 1 60); do
-            curl -sf -o /dev/null http://127.0.0.1:5190/kits && break
-            sleep 1
-          done
-          for page in /kits /noharm/welcome /noharm/tutorial; do
-            if ! curl -sf -o /dev/null "http://127.0.0.1:5190$page"; then
-              echo "::error::$page did not load"
-              cat "$RUNNER_TEMP/app.log"
-              exit 1
-            fi
-          done
+      - name: Install the browser
+        run: npx --prefix toolkits/noharmkit/app playwright install --with-deps --only-shell chromium
+      - name: Open the main pages in a browser
+        working-directory: toolkits/noharmkit/app
+        run: npm run test:e2e
