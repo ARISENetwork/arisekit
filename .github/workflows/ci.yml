@@ -27,7 +27,7 @@ jobs:
         python: ["3.11", "3.13"]
     steps:
       - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v10
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           python-version: ${{ matrix.python }}
           enable-cache: true
@@ -60,7 +60,7 @@ jobs:
           cache: npm
           cache-dependency-path: toolkits/noharmkit/app/package-lock.json
       # The NOHARMKit Python tests call node and the app's node_modules, so they run here.
-      - uses: astral-sh/setup-uv@v10
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           python-version: "3.13"
           enable-cache: true
