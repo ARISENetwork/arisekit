@@ -1,0 +1,97 @@
+# Runs the contributor checks (CONTRIBUTING.md) on every pull request: the Python
+# toolkit, the NOHARMKit app build and tests, and offline smoke runs of both.
+# No step calls a model provider or needs a secret.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  # Supersede outdated pull request runs, but let every run on main finish.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  python:
+    name: Python ${{ matrix.python }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.11", "3.13"]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          python-version: ${{ matrix.python }}
+          enable-cache: true
+          cache-dependency-glob: scripts/dev/uv.lock
+      - name: Install the contributor environment
+        run: |
+          uv sync --project scripts/dev --locked --python "${{ matrix.python }}"
+          echo "$PWD/scripts/dev/.venv/bin" >> "$GITHUB_PATH"
+      - name: Test the toolkit
+        run: python -m pytest tests -m 'not study and not slow and not live' --strict-markers
+      - name: Run the offline example
+        # examples/p0-golden-path/README.md: build, check and score two synthetic cases with the stub model.
+        run: |
+          root=$(mktemp -d)
+          arisekit --benchmarks-dir "$root/benchmarks" new-benchmark \
+            --spec examples/p0-golden-path/authoring/benchmark-build-spec.json
+          arisekit check-benchmark "$root/benchmarks/p0-golden-path" --verify-linked-provenance
+          arisekit --benchmarks-dir "$root/benchmarks" --results-dir "$root/results" \
+            eval p0-golden-path --model stub/reference --limit 2 --trials 1
+
+  app:
+    name: NOHARMKit app
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: toolkits/noharmkit/app/package-lock.json
+      # The NOHARMKit Python tests call node and the app's node_modules, so they run here.
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          python-version: "3.13"
+          enable-cache: true
+          cache-dependency-glob: scripts/dev/uv.lock
+      - name: Install dependencies
+        run: |
+          uv sync --project scripts/dev --locked
+          echo "$PWD/scripts/dev/.venv/bin" >> "$GITHUB_PATH"
+          npm run bootstrap
+      - name: Type-check and verify the upstream editor snapshots
+        run: npm run check --prefix toolkits/noharmkit/app
+      - name: Build
+        run: npm run build
+      - name: Test the app
+        run: npm test
+      - name: Test the NOHARMKit toolkit
+        working-directory: toolkits/noharmkit
+        run: python -m pytest -c /dev/null --rootdir=. tests
+      - name: Install the browser
+        run: npx --prefix toolkits/noharmkit/app playwright install --with-deps --only-shell chromium
+      - name: Open the main pages in a browser
+        working-directory: toolkits/noharmkit/app
+        run: npm run test:e2e
+      - name: Check the build and tests left the repository unchanged
+        # Catches stale committed build output, such as arisekit/workspace_ui.
+        run: |
+          changes=$(git status --porcelain)
+          if [ -n "$changes" ]; then
+            echo "$changes"
+            git diff --stat
+            echo "::error::The build or tests changed committed files. Run 'npm run build' and commit the result."
+            exit 1
+          fi

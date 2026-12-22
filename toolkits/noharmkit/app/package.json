@@ -14,7 +14,8 @@
     "build:tutorial-site": "node scripts/build-tutorial-site.mjs",
     "predev": "npm run build:portable",
     "prebuild": "npm run build:portable",
-    "pretest": "npm run build:portable"
+    "pretest": "npm run build:portable",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "@tailwindcss/typography": "^0.5.20",
@@ -25,6 +26,7 @@
     "remark-gfm": "^4.0.1"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.1",
     "@tailwindcss/postcss": "^4.3.3",
     "@types/node": "^20",
     "@types/react": "^19",
