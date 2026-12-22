@@ -57,6 +57,10 @@ def test_candidates_retry_once_on_count_then_keep_and_renumber(monkeypatch: pyte
         perturb.candidates_plan(proj, None, {**ROUTE, "model": "anthropic/other"})
 
 
+def test_candidates_plan_lists_a_repeated_case_once(proj: Project) -> None:
+    assert perturb.candidates_plan(proj, ["Syn002", "Syn002"], ROUTE) == ["Syn002"]
+
+
 def test_candidates_failing_twice_are_kept_apart(monkeypatch: pytest.MonkeyPatch, proj: Project) -> None:
     _fake_calls(monkeypatch, [backends.BackendError("down"), "not json"])
     [record] = perturb.generate_candidates(proj, None, ROUTE)

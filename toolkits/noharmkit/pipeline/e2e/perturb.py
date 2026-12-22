@@ -98,7 +98,7 @@ def candidates_plan(project: Project, case_ids: list[str] | None, route: Route) 
     if unknown := sorted(set(case_ids or []) - set(known)):
         raise ValueError(f"cases not in the project: {unknown}")
     planned = []
-    for case_id in case_ids or known:
+    for case_id in dict.fromkeys(case_ids or known):
         path = candidates_path(project, case_id)
         if not path.exists():
             planned.append(case_id)
