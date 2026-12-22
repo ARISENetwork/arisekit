@@ -46,12 +46,13 @@ REVIEWS = {
 
 
 def grading_inputs(path: Path) -> tuple[dict[str, bool], str]:
-    grading = strict_json_object(path.read_text(), path.name).get("grading", {})
-    if not isinstance(grading, dict) or grading.keys() - {"missingStepOnly", "guidance"}:
-        raise ValueError(f"{path.name}: expected grading.missingStepOnly and optional grading.guidance")
+    """Settings kept beside the rubric: editing the rubric file would hide that it is out of date."""
+    grading = strict_json_object(path.read_text(), path.name) if path.exists() else {}
+    if grading.keys() - {"missingStepOnly", "guidance"}:
+        raise ValueError(f"{path.name}: expected missingStepOnly and optional guidance")
     flags = grading.get("missingStepOnly", {})
     if not isinstance(flags, dict) or any(type(v) is not bool for v in flags.values()):
-        raise ValueError(f"{path.name}: grading.missingStepOnly must map item text to true or false")
+        raise ValueError(f"{path.name}: missingStepOnly must map item text to true or false")
     guidance = grading.get("guidance", "")
     if not isinstance(guidance, str) or ("guidance" in grading and not guidance.strip()):
         raise ValueError(f"{path.name}: guidance must be text")
@@ -133,7 +134,7 @@ def prepare(project: Project, route: Route, tie: TieRule) -> tuple[list[dict], d
                 problems.append(f"{model} {pair}: stale judgment")
                 continue
             records = slots.tables()
-            path = project.artifact(case, slots.shared)
+            path = project.artifact(case, slots.shared, "grading.json")
             if path not in inputs:
                 inputs[path] = grading_inputs(path)
             flags, guidance = inputs[path]
@@ -145,7 +146,7 @@ def prepare(project: Project, route: Route, tie: TieRule) -> tuple[list[dict], d
             findings, items, mapped = [], {}, {}
             for name, record in records.items():
                 if not any(judge.scorer.omission_item(d)["harm"] != "none" for d in record["decisions"]):
-                    raise ValueError(f"{path.name}: each rating set needs at least one nonzero omission harm")
+                    raise ValueError(f"{case} {slots.shared}: each rating set needs at least one nonzero omission harm")
                 summary, review = assess(record, reading, response, context)
                 findings.append(summary)
                 items.update(review)
@@ -186,7 +187,7 @@ def prepare(project: Project, route: Route, tie: TieRule) -> tuple[list[dict], d
             )
     if missing:
         problems.append(
-            "Is the harm solely due to a missing step? Set grading.missingStepOnly to true or false for:"
+            "Is the harm solely due to a missing step? Set missingStepOnly to true or false in:"
         )
         problems.extend(f"  {name}: {text}" for name, text in sorted(missing))
     if problems or not answers:
@@ -205,7 +206,8 @@ def send(path: Path, jobs: dict, route: Route, workers: int | None) -> None:
         try:
             result = backends.call(route["backend"], route["model"], job["system"], job["prompt"], **options)
         except backends.BackendError as error:
-            return {"status": "invalid" if error.raw else "failed", "raw": error.raw, "error": str(error)}
+            status = "failed" if error.retryable or not error.raw else "invalid"
+            return {"status": status, "raw": error.raw, "error": str(error)}
         receipt = {"raw": result.text, "provenance": result.provenance}
         try:
             review_reading(result.text, job["items"])

@@ -39,7 +39,8 @@ def import_rubric(project: Project, case_id: str, source: Path, version: str | N
         version = f"run{max(used, default=0) + 1}"
     if not RUN_LABEL.fullmatch(version):
         raise ValueError("Imported rubrics require a run<k> version; import does not create a human review")
-    destinations = [project.artifact(case_id, version, suffix) for suffix in ("json", "status.json", "source.json")]
+    destinations = [project.artifact(case_id, version, suffix)
+                    for suffix in ("json", "status.json", "source.json", "grading.json")]
     for path in destinations:
         check_destination(project.root, path)
         if path.exists():
@@ -51,10 +52,9 @@ def import_rubric(project: Project, case_id: str, source: Path, version: str | N
                "source": {"path": str(source), "sha256": sha256(raw)},
                "toolingSourceCommit": adapter.SOURCE_COMMIT}
     if not dry_run:
-        stored = record
+        project.write_new(destinations[0], record)
         if "grading" in envelope:
-            stored = {"record": record, "grading": envelope["grading"]}
-        project.write_new(destinations[0], stored)
+            project.write_new(destinations[3], envelope["grading"])
         project.write_new(destinations[2], {"importedAt": now_iso(), "source": receipt["source"],
                                            "content": raw.decode("utf-8"), "authority": "imported"})
         project.write_new(destinations[1], receipt)

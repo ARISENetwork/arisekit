@@ -91,8 +91,7 @@ export function loadTableVersion(dir: string, caseId: string, label: string): Ta
   const optional = <T>(file: string): T | null => (existsSync(file) ? readJson<T>(file) : null);
   const status = readStatus(dir, caseId, label);
   const stored = optional<unknown>(at(".json"));
-  const native = stored && typeof stored === "object" && "record" in stored &&
-    (version.kind === "reviewed" || "grading" in stored) ? stored.record : stored;
+  const native = version.kind === "reviewed" && stored && typeof stored === "object" && "record" in stored ? stored.record : stored;
   if (isTextV2(native)) {
     const provenance = optional<Record<string, unknown>>(inside(dir, "provenance.json")) ?? {};
     const draft = validateTextV2ForProject(native, "draft", provenance);

@@ -369,24 +369,26 @@ For each action rated harmful by any rater and matched to a response, ask
 alone and `false` if the action itself also causes harm. The grader lists
 missing decisions by filename and item text before sending any reviews.
 
-Place `grading` beside `record` in the shared rubric file. For a plain rubric,
-wrap the original object under `record` unchanged. Preserve any existing
-review metadata. This example shows only the new property. Replace the
-example keys with exact item text.
+Put the answers in `answer-tables/CASE.LABEL.grading.json`, beside the shared
+rubric `CASE.LABEL.json`. Do not add them to the rubric file: changing that
+file stops the toolkit from recognizing a rubric made before a case edit.
+Replace the example keys with exact item text.
 
 ```json
 {
-  "grading": {
-    "missingStepOnly": {
-      "Item with a missing step only": true,
-      "Item with harm from the action itself": false
-    },
-    "guidance": "Optional task-specific instructions for the context review."
-  }
+  "missingStepOnly": {
+    "Item with a missing step only": true,
+    "Item with harm from the action itself": false
+  },
+  "guidance": "Optional task-specific instructions for the context review."
 }
 ```
 
-Only the current shared rubric supplies these inputs. Check them after
+To supply the settings with an imported rubric, give `import-rubric` a file
+with the rubric under `record` and these settings under `grading`. The import
+writes them to separate files.
+
+Only the settings beside the current shared rubric are used. Check them after
 changing rubrics. Changing a missing-step flag recomputes F1 locally.
 Editing guidance changes only the context review request.
 
@@ -398,6 +400,9 @@ Editing guidance changes only the context review request.
 - **Rubric F1** combines precision and recall within each rating set using
   weights 1:2:4:8. A missing step alone adds no extra harm penalty to
   precision. Each metric is summarized separately across ratings.
+- The two scores can treat one need differently, as in the study's scorer. For
+  severity, following any main option addresses the need, and that option's own
+  harm rating still counts. Recall gives credit only for options rated 7 to 9.
 - **Optional reviews** use two prompts per answer on the selected route.
   One checks the evidence for the rubric findings. The other considers the
   whole answer and any supplied guidance. The report keeps their judgments
