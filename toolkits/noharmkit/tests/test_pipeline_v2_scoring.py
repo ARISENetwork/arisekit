@@ -1,27 +1,14 @@
-"""Slot scoring parity with upstream for three slots, and the even-count tie rule."""
+"""Medians across rater slots, and the even-count tie rule."""
 from __future__ import annotations
 
-import copy
-import json
-from collections import Counter
 from collections.abc import Callable
-from pathlib import Path
 
-import pytest
 from cases import each_case
 
 from pipeline.e2e.pipeline_v2_scoring import (
-    f1_slots,
-    recall_left_out_by,
-    score_slots,
     slot_median_level,
     slot_median_value,
 )
-
-KEYS = ("worstError", "worstErrorBounds", "provisional", "spread")
-
-
-
 
 MedianCase = tuple[str, Callable[[list, str], object], list, str, object]
 

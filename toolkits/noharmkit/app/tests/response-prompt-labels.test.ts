@@ -51,7 +51,7 @@ function benchmark(prov: Record<string, unknown>, responses: ResponseStatus[] = 
   const c: CaseStatus = {
     caseId: "Case1", items: ["Case1"], responses, missing: [], prompts: {}, versionStates: {},
     rubric: { state: "none", versions: [], hasPassing: false, failed: false, mixed: false, disagreements: 0, outOfDate: [], basedOnOlder: [], unusedReviewed: [] },
-    page: { caseset: "synthetic", caseId: "Case1", source: { presentation: "Synthetic", recommendations: "Synthetic" }, tables: [], responses: responses.map(r => r.row), provenance: prov, report: null, clinicianReviewed: false, commands: { import: "", generate: "", inference: "", judge: "", score: "" } } as CaseStatus["page"],
+    page: { caseset: "synthetic", caseId: "Case1", source: { presentation: "Synthetic", recommendations: "Synthetic" }, tables: [], responses: responses.map(r => r.row), provenance: prov, report: null, clinicianReviewed: false, commands: { import: "", generate: "", inference: "", judge: "", score: "", grade: "" } } as CaseStatus["page"],
   };
   return {
     name: "synthetic", trials: 1, updatedAt: null, models, cases: [c],

@@ -9,16 +9,47 @@ from pathlib import Path
 from typing import NamedTuple
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from pipeline.backends import (BACKEND_HELP, BACKENDS, JUDGE_DEFAULT_EFFORT, JUDGE_DEFAULT_MODELS,
-                               REASONING_EFFORT_BACKENDS, Route, route)
-from pipeline.e2e import committee as committee_module
-from pipeline.e2e import (generate, import_rubric, judge, pipeline_v2_rate, pipeline_v2_review, pipeline_v2_slots,
-                          pipeline_v2_upgrade, project, rand, score, text_v2, text_v2_rating, text_v2_runtime, view)
-from pipeline.e2e.constants import KIT_ROOT
-from tools import supersede
-from tools.cli import case_id, load_env, new_project, positive_int, rating_tag, require, rubric_label
 from arisekit.common.files import snapshot
 from arisekit.common.jsonio import read_json
+
+from pipeline.backends import (
+    BACKEND_HELP,
+    BACKENDS,
+    JUDGE_DEFAULT_EFFORT,
+    JUDGE_DEFAULT_MODELS,
+    REASONING_EFFORT_BACKENDS,
+    Route,
+    route,
+)
+from pipeline.e2e import committee as committee_module
+from pipeline.e2e import (
+    generate,
+    import_rubric,
+    judge,
+    pipeline_v2_rate,
+    pipeline_v2_score,
+    pipeline_v2_slots,
+    pipeline_v2_upgrade,
+    project,
+    rand,
+    score,
+    text_v2,
+    text_v2_rating,
+    text_v2_runtime,
+    two_stage,
+    view,
+)
+from pipeline.e2e.constants import KIT_ROOT
+from tools import supersede
+from tools.cli import (
+    case_id,
+    load_env,
+    new_project,
+    positive_int,
+    rating_tag,
+    require,
+    rubric_label,
+)
 
 COMMITTEE_FILE = committee_module.DEFAULT_COMMITTEE.relative_to(KIT_ROOT).as_posix()  # shown in --help
 # --committee values that are not a path: no committee (generate only), or the bundled committee file.
@@ -135,15 +166,8 @@ def build_parser() -> argparse.ArgumentParser:
                    help="base rubric version, required when the project has no reviewed rubric or recorded base")
     p.add_argument("--yes", action="store_true", help="approve the provider spend and make the calls")
 
-    p = sub.add_parser("severe-review", help="have a second model recheck judge readings whose slot-median worst "
-                                             "error is severe; shows the plan and calls a provider only with --yes")
-    p.add_argument("project", type=Path)
-    p.add_argument("--route", metavar="BACKEND/MODEL[@EFFORT]",
-                   help="override the review route (default: the bundled review route)")
-    p.add_argument("--yes", action="store_true", help="approve the provider spend and make the calls")
-
     p = sub.add_parser("upgrade", help="move an existing project to the current grading: rate the slots, re-judge "
-                                       "every response, run severe reviews, and score; shows the plan and calls a "
+                                       "every response, review the grades, and score; shows the plan and calls a "
                                        "provider only with --yes")
     p.add_argument("project", type=Path)
     p.add_argument("--base-rubric", type=rubric_label, required=True, help="the project's shared rubric: run<k>")
@@ -152,6 +176,17 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--route", action="append", default=[], metavar="STAGE=BACKEND/MODEL[@EFFORT]",
                    help="override a route (stages: sol, gemini, opus, judge, review)")
     p.add_argument("--yes", action="store_true", help="approve the provider spend and run the upgrade")
+
+    p = sub.add_parser("grade", help="score judged responses and preview the two reviews that make each score final; "
+                                     "calls a provider only with --yes")
+    p.add_argument("project", type=Path)
+    p.add_argument("--route", metavar="BACKEND/MODEL[@EFFORT]", help="override the review route")
+    p.add_argument("--workers", type=positive_int, help="concurrent provider calls")
+    p.add_argument("--yes", action="store_true", help="approve provider spend for outstanding reviews")
+    p.add_argument("--retry-invalid", action="store_true",
+                   help="also resend reviews whose saved reply could not be used; the old reply stays on file")
+    p.add_argument("--allow-partial", action="store_true",
+                   help="leave out responses without a usable judgment and grade the rest")
 
     p = sub.add_parser("judge", help="map every response onto the rubric")
     p.add_argument("project", type=Path)
@@ -368,27 +403,30 @@ def _rate_slots(args: argparse.Namespace, ap: argparse.ArgumentParser) -> None:
         sys.exit(1)
 
 
-def _severe_review(args: argparse.Namespace, ap: argparse.ArgumentParser) -> None:
+def _review_route(args: argparse.Namespace) -> Route:
+    if not args.route:
+        return two_stage.review_route(project.Project(args.project))
+    backend, _, spec = args.route.partition("/")
+    model, _, effort = spec.partition("@")
+    if not model:
+        raise ValueError("Expected BACKEND/MODEL[@EFFORT]")
+    return route(backend, model, effort or None)
+
+
+def _grade(args: argparse.Namespace, ap: argparse.ArgumentParser) -> None:
+    proj = project.Project(args.project)
     try:
-        route = pipeline_v2_rate.defaults()["review"]
-        if args.route:
-            route = pipeline_v2_rate.parse_route(f"sol={args.route}")[1]
-        plan = pipeline_v2_review.review_plan(project.Project(args.project))
-        for entry in plan:
-            print(f"{entry['model']}  {entry['id']}  trial {entry['trial']}  {len(entry['drivers'])} severe findings")
-        print(f"{len(plan)} provider calls planned with {_route_text(route)}"
-              + ("" if args.yes or not plan else "; rerun with --yes to make them"))
-        if not args.yes or not plan:
-            return
-        receipts = pipeline_v2_review.severe_review(args.project, route, True)
-    except (ValueError, OSError) as error:
+        chosen = _review_route(args)
+        remaining = two_stage.review(proj, chosen, approve=args.yes, workers=args.workers,
+                                     retry_invalid=args.retry_invalid, allow_partial=args.allow_partial)
+    except (ValueError, OSError, RuntimeError) as error:
         ap.error(str(error))
-    failed = [r for r in receipts if r["status"] != "pass"]
-    for r in receipts:
-        print(f"{r['id']} trial {r['trial']}: {r['status']}")
-    for r in failed:
-        print(f"severe-review: failed review for {r['id']} trial {r['trial']}: {_readable(r['errors'])}", file=sys.stderr)
-    if failed:
+    print(f"{remaining} reviews outstanding with {_route_text(chosen)}"
+          + ("; rerun with --yes to send them" if remaining and not args.yes else ""))
+    _report(*score.score(args.project, allow_partial=args.allow_partial))
+    if files := pipeline_v2_score.unlabeled_files(proj):
+        print(f"F1 needs labels: set each null to true or false in {', '.join(files)}, then run score")
+    if args.yes and pipeline_v2_score.not_final(proj):
         sys.exit(1)
 
 
@@ -404,11 +442,10 @@ def _upgrade(args: argparse.Namespace, ap: argparse.ArgumentParser) -> None:
         prices = read_json(args.prices) if args.prices else None
         proj = project.Project(args.project)
         plan = pipeline_v2_upgrade.upgrade_plan(proj, args.base_rubric, routes, prices)
-        for name in ("rate", "judge", "severe review"):
+        for name in ("rate", "judge", "review"):
             stage = plan[name]
             cost = "price unknown" if stage["usd"] is None else f"up to ${stage['usd']:.2f}"
-            calls = f"up to {stage['upTo']}" if "upTo" in stage else stage["calls"]
-            print(f"{name}: {calls} calls, about {stage['inputTokens']} input tokens, {cost}")
+            print(f"{name}: {stage['calls']} calls, about {stage['inputTokens']} input tokens, {cost}")
         print("previous results move to results/previous/ unchanged" if not plan["alreadyUpgraded"]
               else "already upgraded; resuming")
         if not args.yes:
@@ -418,15 +455,14 @@ def _upgrade(args: argparse.Namespace, ap: argparse.ArgumentParser) -> None:
     except (ValueError, OSError, RuntimeError) as error:
         ap.error(str(error))
     print(json.dumps(summary, indent=2))
-    failures = [*summary["judgingFailures"], *summary["reviewFailures"]]
     for f in summary["judgingFailures"]:
         print(f"upgrade: failed judgment for {f['model']} {f['id']} trial {f['trial']}: {_readable(f['errors'])}",
               file=sys.stderr)
-    for f in summary["reviewFailures"]:
-        print(f"upgrade: failed severe review for {f['id']} trial {f['trial']}: {_readable(f['errors'])}", file=sys.stderr)
+    if summary["notFinal"]:
+        print(f"upgrade: {summary['notFinal']} scores not final; see the report and rerun grade", file=sys.stderr)
     for problem in summary["problems"]:
         print(f"upgrade: {problem}", file=sys.stderr)
-    if failures or summary["problems"]:
+    if summary["judgingFailures"] or summary["notFinal"] or summary["problems"]:
         sys.exit(1)
 
 
@@ -462,7 +498,10 @@ def _judge(args: argparse.Namespace, ap: argparse.ArgumentParser) -> None:
 
 
 def _score(args: argparse.Namespace, ap: argparse.ArgumentParser) -> None:
-    report, problems = score.score(args.project, args.rho, allow_partial=args.allow_partial)
+    _report(*score.score(args.project, args.rho, allow_partial=args.allow_partial))
+
+
+def _report(report: Path | None, problems: list[str]) -> None:
     for p in problems:
         print(f"coverage: {p}", file=sys.stderr)
     if report is None:
@@ -499,7 +538,7 @@ def _view(args: argparse.Namespace, ap: argparse.ArgumentParser) -> None:
 STAGES: dict[str, Callable[[argparse.Namespace, argparse.ArgumentParser], None]] = {
     "create": _create, "snapshot": _snapshot, "import": _import, "import-rubric": _import_rubric,
     "generate": _generate, "rate": _rate, "rate-slots": _rate_slots,
-    "severe-review": _severe_review, "upgrade": _upgrade,
+    "upgrade": _upgrade, "grade": _grade,
     "judge": _judge, "score": _score, "settings": _settings, "replace-outdated": _replace_outdated, "view": _view,
 }
 

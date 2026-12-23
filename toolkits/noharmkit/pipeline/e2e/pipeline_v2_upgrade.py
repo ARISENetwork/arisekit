@@ -1,7 +1,7 @@
 """Upgrade an existing text rubric project to the current grading.
 
 Old results are moved aside unchanged, the project's pin is switched, then each stage runs from its own receipts:
-rate slots, judge every response, severe review, score. Every stage is paid, so callers show `upgrade_plan` and get
+rate slots, judge every response, review, score. Every stage is paid, so callers show `upgrade_plan` and get
 approval first. Rerunning resumes; the old results are moved only once.
 """
 from __future__ import annotations
@@ -20,13 +20,12 @@ from pipeline.e2e import (
     noharm_p2_loader,
     pipeline_v2,
     pipeline_v2_rate,
-    pipeline_v2_review,
     pipeline_v2_score,
     pipeline_v2_slots,
     text_v2,
     text_v2_runtime,
+    two_stage,
 )
-from pipeline.e2e.pipeline_v2_review import review_prompt
 from pipeline.e2e.project import Project, passed
 from pipeline.e2e.text_v2_rating import SKILL, rating_variables
 from pipeline.skillrun import skill_prompt
@@ -97,7 +96,8 @@ def _stage(calls: int, input_tokens: int, routes: dict[str, Route], prices: Pric
 
 def upgrade_plan(project: Project, base_rubric: str, routes: dict[str, Route], prices: Prices | None) -> dict[str, Any]:
     """Calls, input tokens (prompt characters / 4), and an upper-bound cost per stage. Makes no calls, moves nothing.
-    Output is bounded by the vendored per-call `max_output`; severe review is "up to" one call per response."""
+    Output is bounded by the vendored per-call `max_output`. Review input leaves out the rubric findings, which do
+    not exist until the responses are judged."""
     _check_upgradable(project, base_rubric)
     cap = _max_output()
     bases = {item["id"]: item["metadata"]["base_id"] for item in project.items()}
@@ -118,14 +118,18 @@ def upgrade_plan(project: Project, base_rubric: str, routes: dict[str, Route], p
             context, table = project.case(case_id)["presentation"], table_for(case_id)
             body = pipeline_v2.judge_prompt(table, context, record["response"])
             judge_tokens += (len(pipeline_v2.INSTRUCTIONS) + len(body)) // 4
-            review_tokens += (len(pipeline_v2.INSTRUCTIONS) + len(review_prompt(table, context, record["response"], {}, []))) // 4
+            path = two_stage.grading_path(project, case_id, _label(project, case_id, base_rubric))
+            guidance = two_stage.grading_inputs(path)[1]
+            for text in ("", guidance):
+                body = two_stage.review_prompt(context, record["response"], text, "none", [], True)
+                review_tokens += (len(pipeline_v2.INSTRUCTIONS) + len(body)) // 4
             responses += 1
     rate = _stage(sum(c for c, _ in rate_per.values()), sum(t for _, t in rate_per.values()), routes, prices, cap,
                   rate_per)
     return {"rate": rate,
             "judge": _stage(responses, judge_tokens, routes, prices, cap, {"judge": (responses, judge_tokens)}),
-            "severe review": {**_stage(responses, review_tokens, routes, prices, cap,
-                                       {"review": (responses, review_tokens)}), "upTo": responses},
+            "review": _stage(2 * responses, review_tokens, routes, prices, cap,
+                             {"review": (2 * responses, review_tokens)}),
             "alreadyUpgraded": "upgradedFrom" in _upgrade_state(project)}
 
 
@@ -201,12 +205,13 @@ def upgrade(caseset: Path, base_rubric: str, routes: dict[str, Route], yes: bool
     judging_failures = [{"model": m, "id": r.get("id"), "trial": r.get("trial", 1), "errors": r.get("errors", [])}
                         for m in project.model_names() for r in project.judgments(m) if not passed(r)]
 
-    reviews = pipeline_v2_review.severe_review(caseset, routes["review"], True)
-    review_failures = [{"model": None, "id": r["id"], "trial": r["trial"], "errors": r["errors"]}
-                       for r in reviews if r["status"] != "pass"]
+    try:
+        two_stage.review(project, routes["review"], approve=True, allow_partial=True)
+    except ValueError as error:
+        raise RuntimeError(f"upgrade stopped at review: {error}. Fix this and rerun to resume.") from error
 
     report, problems = pipeline_v2_score.score(caseset, allow_partial=True)
-    return {"ran": True, "moved": len(moved), "reviews": len(reviews),
+    return {"ran": True, "moved": len(moved), "notFinal": pipeline_v2_score.not_final(project),
             "judgments": sum(len(project.passed_judgments(m)[0]) for m in project.model_names()),
-            "judgingFailures": judging_failures, "reviewFailures": review_failures,
+            "judgingFailures": judging_failures,
             "report": str(report) if report else None, "problems": problems}

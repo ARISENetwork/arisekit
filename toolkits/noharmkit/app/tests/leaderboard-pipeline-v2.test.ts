@@ -40,7 +40,7 @@ test("a project with no text-rubric cases shows one notice linking to Scores", (
 
 const row = (model: string, meanF1: number | null): TextV2LeaderboardRow => ({
   model, scored: 2, expected: 2, optimal: null, none: 1, mild: 0, moderate: 1, severe: 0, unresolved: 0, provisional: 0,
-  worstErrorLowerBound: "none", worstErrorUpperBound: "moderate", meanF1, severeReviewReadings: 0, clinicianReviewed: 0, scoresBehindReview: 0, pending: 0, incomplete: 0,
+  worstErrorLowerBound: "none", worstErrorUpperBound: "moderate", meanF1, clinicianReviewed: 0, scoresBehindReview: 0, pending: 0, incomplete: 0,
   slotsIncomplete: 0, moreThanThreeSlots: false, previousPipeline: meanF1 === null, prompt: null, promptSha256: null,
 });
 const rows = [row("a", 0.9), row("b", null), row("c", 0.95), row("d", 0.9)];
