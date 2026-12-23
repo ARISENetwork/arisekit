@@ -2,7 +2,6 @@
 
 [![CI](https://github.com/ARISENetwork/arisekit/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/ARISENetwork/arisekit/actions/workflows/ci.yml)
 [![License](https://img.shields.io/github/license/ARISENetwork/arisekit)](LICENSE)
-[![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue)](pyproject.toml)
 
 ARISEKit is a toolkit for designing and building medical AI benchmarks grounded in clinical frameworks and principles. Start with the [kit guide](docs/kits.md) to choose a workflow.
 
