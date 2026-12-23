@@ -1,5 +1,7 @@
 # Contributing to ARISEKit
 
+See [Architecture](docs/architecture.md) for how the code is organized.
+
 Follow the [local setup](README.md#run-locally) and activate the contributor Python environment in the same terminal. From the repository root:
 
 ```sh

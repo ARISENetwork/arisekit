@@ -23,4 +23,4 @@ npm run dev
 
 Open the [local kit chooser](http://localhost:5190/kits). The NOHARMKit walkthrough runs without a model key. Model-backed workflows use the provider you configure.
 
-[Getting started](docs/getting-started.md) · [Contributor checks](CONTRIBUTING.md) · [License](LICENSE)
+[Getting started](docs/getting-started.md) · [Architecture](docs/architecture.md) · [Contributor checks](CONTRIBUTING.md) · [License](LICENSE)
