@@ -10,7 +10,7 @@ from pathlib import Path
 from arisekit.common.hashing import json_sha256
 from arisekit.common.jsonio import read_jsonl
 
-from pipeline.e2e.pipeline_v2_review import _errors
+from pipeline.e2e import pipeline_v2
 from pipeline.e2e.project import Pair, Project
 
 REVIEW_DIR = "judge-reviews"
@@ -19,6 +19,10 @@ BINDINGS = ("response_sha256", "case_presentation_sha256", "rubric_text_sha256")
 
 class InvalidJudgmentReview(ValueError):
     """The newest current review no longer validates; an older review is never used in its place."""
+
+
+def _errors(record: dict, reading: dict, response: str, context: str) -> list[str]:
+    return pipeline_v2.scorer.judgment_errors(record, pipeline_v2.restamp(record)(reading), response, context)
 
 
 def review_path(project: Project, model: str) -> Path:

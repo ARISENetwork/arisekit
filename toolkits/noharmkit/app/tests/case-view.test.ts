@@ -37,7 +37,7 @@ const row = (rubric: string | null, over: Partial<ResponseRow> = {}): ResponseRo
 const page = (tables: TableVersion[], responses: ResponseRow[]): CasePage => ({
   caseset: "cs", caseId: "Test002", source: { presentation: "p", recommendations: "e" } as unknown as CasePage["source"],
   tables, responses, provenance: {}, report: null, clinicianReviewed: tables.some((t) => t.kind === "reviewed" && t.status === "pass"),
-  commands: { import: "IMPORT", generate: "GENERATE", inference: "INFER", judge: "JUDGE-CMD", score: "SCORE" },
+  commands: { import: "IMPORT", generate: "GENERATE", inference: "INFER", judge: "JUDGE-CMD", score: "SCORE", grade: "GRADE" },
 });
 
 const benchmark = (): Benchmark => {

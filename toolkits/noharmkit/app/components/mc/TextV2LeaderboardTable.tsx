@@ -71,7 +71,7 @@ function GridCell({ detail }: { detail: TextV2ResultDetail | undefined }): React
       <Severity level={level} />
       {upper && detail.worstError !== null && upper !== detail.worstError && <span className="text-xs text-mc-muted">Provisional</span>}
       {detail.f1 !== null && <span className="text-xs tabular-nums text-mc-muted">F1 {detail.f1.toFixed(3)}</span>}
-      {detail.pending && <span className="text-xs text-mc-muted">Severe review pending</span>}
+      {detail.pending && <span className="text-xs text-mc-muted">Reviews pending</span>}
     </> : <>
       <span className="text-xs text-mc-muted">{detail.status}</span>
       <span className="text-xs text-mc-accent underline decoration-mc-accent/40 underline-offset-4">{detail.action}</span>
@@ -116,7 +116,7 @@ export default function TextV2LeaderboardTable({ rows, details, labels, baseLabe
           <td className="px-3 py-3"><SeverityBar row={row} /></td>
         </tr>)}</tbody>
       </table></div>
-      <p className="m-0 border-t border-mc-line px-5 py-3 text-xs text-mc-muted">Mean F1 averages final scores only. A score is final once every item is rated and no severe review is waiting. Worst error counts use each score&apos;s current reading; a provisional score&apos;s worst error may rise once its judgment is settled. Scored counts current scores out of every expected response; missing, failed, and unscored responses show in By case. No rank is assigned.</p>
+      <p className="m-0 border-t border-mc-line px-5 py-3 text-xs text-mc-muted">Mean F1 averages final scores only. A score is final once every item is rated, both automated reviews are in, and every matched harmful item has a missing-step label. Until then its worst error and F1 are the rubric&apos;s own and may change; open its case for the next step. Scored counts current scores out of every expected response; missing, failed, and unscored responses show in By case. No rank is assigned.</p>
     </Card>
     {lines.length > 0 && <Card className="mb-4 overflow-hidden">
       <div className="flex flex-wrap items-baseline justify-between gap-2 px-5 pb-2 pt-4"><h2 className="m-0 text-[15px] font-semibold">By case</h2><p className="m-0 text-xs text-mc-muted">Select a cell to open its score or next step</p></div>

@@ -134,7 +134,7 @@ def _inspect_copy(value: dict[str, Any]) -> dict[str, Any]:
         inputs = {str(p.relative_to(project.root)): sha256(p.read_bytes()) for p in _safe_tree(project.root)
                   if p.relative_to(project.root).parts[0] in {"cases", "answer-tables"}
                   or p.name in {"provenance.json", "items.jsonl"}
-                  or p.parent.name in {"judge", "responses", "judge-reviews", "severe-review"}}
+                  or p.parent.name in {"judge", "responses", "judge-reviews", "two-stage"}}
         identity = json_sha256({"action": action, "config": config, "inputs": inputs,
                                 "sources": _score_source_hashes(project)})
         _dispatch(project, action, config)

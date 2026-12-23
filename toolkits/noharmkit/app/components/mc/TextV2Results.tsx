@@ -70,8 +70,8 @@ export function TextV2JudgmentView({ judgment, rubric, response, caseContext }: 
   </div>;
 }
 
-export function TextV2ScoreView({ score, rubric }: { score: TextV2Score; rubric?: TextV2Case }): ReactNode {
-  if (!score.decisions) return <ScoreSummary score={score} criteria={rubric?.decisions.map(({ id, question }) => ({ id, question })) ?? []} />;
+export function TextV2ScoreView({ score, rubric, gradeCommand }: { score: TextV2Score; rubric?: TextV2Case; gradeCommand?: string }): ReactNode {
+  if (!score.decisions) return <ScoreSummary score={score} gradeCommand={gradeCommand} criteria={rubric?.decisions.map(({ id, question }) => ({ id, question })) ?? []} />;
   return <>
     <dl className="m-0 grid grid-cols-2 gap-3 text-sm">
       <div><dt className="text-mc-muted">Optimal</dt><dd className="m-0 font-semibold">{score.optimal === undefined ? "-" : score.optimal ? "Yes" : "No"}</dd></div>
@@ -90,7 +90,7 @@ export function TextV2ScoreView({ score, rubric }: { score: TextV2Score; rubric?
 }
 
 // Current-grading scores are medians over rater slots, so they explain themselves from stored totals, not per-criterion rows.
-function ScoreSummary({ score, criteria }: { score: TextV2Score; criteria: ScoreCriterion[] }): ReactNode {
+function ScoreSummary({ score, criteria, gradeCommand }: { score: TextV2Score; criteria: ScoreCriterion[]; gradeCommand?: string }): ReactNode {
   return <div className="flex flex-col gap-4">
     <dl className="m-0 grid grid-cols-2 gap-2.5 xl:grid-cols-4">
       {scoreTiles(score, criteria).map(tile => <div className="flex flex-col gap-0.5 rounded-lg border border-mc-line px-3 py-2.5" key={tile.label}>
@@ -101,10 +101,11 @@ function ScoreSummary({ score, criteria }: { score: TextV2Score; criteria: Score
     </dl>
     <section aria-labelledby="score-reasons">
       <h3 className="m-0 text-[13px] font-semibold" id="score-reasons">What drove this score</h3>
-      <ul className="m-0 mt-1 list-none p-0">{scoreReasons(score, criteria).map(reason => <li className="border-t border-mc-line py-2 text-[13.5px] leading-6 first:border-t-0" key={`${reason.criteria?.map(c => c.id).join(",") ?? ""}:${reason.text}`}>
+      <ul className="m-0 mt-1 list-none p-0">{scoreReasons(score, criteria, gradeCommand).map(reason => <li className="border-t border-mc-line py-2 text-[13.5px] leading-6 first:border-t-0" key={`${reason.criteria?.map(c => c.id).join(",") ?? ""}:${reason.text}`}>
         {reason.criteria?.length === 1 ? <p className="m-0 font-medium"><span className="mr-1.5 text-mc-muted">{reason.criteria[0].id}</span><Prose inline>{reason.criteria[0].question}</Prose></p>
           : reason.criteria && <p className="m-0 font-medium">{reason.criteria.map(c => c.id).join(", ")}</p>}
         <p className="m-0">{reason.text}</p>
+        {reason.command && <code className="mt-1 block overflow-x-auto whitespace-nowrap rounded-md bg-mc-surface-2 px-2.5 py-1.5 text-xs">{reason.command}</code>}
       </li>)}</ul>
     </section>
     <p className="m-0 text-xs leading-5 text-mc-muted">{scoreProvenance(score).join(" ")}</p>
@@ -114,7 +115,7 @@ function ScoreSummary({ score, criteria }: { score: TextV2Score; criteria: Score
 function unavailable({ bench, params }: StepProps, scoring: boolean): ReactNode {
   const c = caseOf(bench, params);
   const r = rowOf(bench, params)?.row;
-  const message = !r?.response ? "A model response is needed first." : r.judge === "failed" ? "Autograding failed." : r.judge === "stale" ? "The rubric, response, input, or judge contract changed after autograding." : r.judge === "unverified" ? "Autograding inputs were not recorded." : scoring && r.judge === "pass" ? r.scoreCheck === "mismatch" ? "The stored score belongs to another autograding and is hidden." : r.scoreCheck === "unverified" ? "Stored score lacks input bindings. Compute Scores again." : "No score yet." : "No current autograding yet.";
+  const message = !r?.response ? "A model response is needed first." : r.judge === "failed" ? "Autograding failed." : r.judge === "stale" ? "The rubric, response, input, or judge contract changed after autograding." : r.judge === "unverified" ? "Autograding inputs were not recorded." : scoring && r.judge === "pass" ? r.scoreCheck === "mismatch" ? "The stored score no longer matches this autograding, its grading settings or the current scorer, so it is hidden. Compute Scores again." : r.scoreCheck === "unverified" ? "Stored score lacks input bindings. Compute Scores again." : "No score yet." : "No current autograding yet.";
   return <><p className="m-0 text-sm text-mc-muted">{message}</p>{r?.record?.errors.length ? <ul className="m-0 list-disc pl-5 text-sm text-mc-bad">{r.record.errors.map((error, index) => <li key={index}>{withoutDecisionRefs(error)}</li>)}</ul> : null}<ApiStageAction project={bench.name} action={{ stage: scoring && r?.judge === "pass" ? "score" : "judge", ...(!(scoring && r?.judge === "pass") ? { caseIds: [c.caseId] } : {}), ...(params.version ? { rubric: params.version } : {}) }} label={scoring && r?.judge === "pass" ? "Compute Scores" : "Run Autograder"} blocked={!r?.response ? "Collect a response first." : undefined} prompt={agentPrompt(scoring && r?.judge === "pass" ? "scores" : "autograding", c.caseId, bench.name)} /></>;
 }
 
@@ -185,7 +186,7 @@ export function TextV2ScoresStep(props: StepProps): ReactNode {
   const response = r?.row.response;
   const score = r?.row.judge === "pass" && r.row.scoreCheck === "current" ? r.row.textV2Score : undefined;
   const rubric = c.page.tables.find(table => table.version === r?.row.record?.rubric)?.textV2;
-  return <StepFrame {...props} step="scores" picker={<ResponsePicker {...props} step="scores" />} inputs={response ? <PipelineMarkdown>{response}</PipelineMarkdown> : <p className="m-0 text-sm text-mc-muted">No model response to score.</p>} outputs={score ? <>{r?.scoreBehindReview && <ScoreOutOfDate project={bench.name} />}{r?.scoreReviewed ? <ReviewTag state="reviewed" /> : <Tag tone="plain">Unreviewed</Tag>}<TextV2ScoreView score={score} rubric={rubric} /></> : unavailable(props, true)} inputsTitle="Response" inputsNote={r ? modelLabel(r.row.model, c.page.provenance) : undefined} outputsTitle="Score" outputsNote={score?.judgeModel && !isPipelineV2(score) ? `Judge ${score.judgeModel}` : undefined} />;
+  return <StepFrame {...props} step="scores" picker={<ResponsePicker {...props} step="scores" />} inputs={response ? <PipelineMarkdown>{response}</PipelineMarkdown> : <p className="m-0 text-sm text-mc-muted">No model response to score.</p>} outputs={score ? <>{r?.scoreBehindReview && <ScoreOutOfDate project={bench.name} />}{r?.scoreReviewed ? <ReviewTag state="reviewed" /> : <Tag tone="plain">Unreviewed</Tag>}<TextV2ScoreView gradeCommand={c.page.commands.grade} score={score} rubric={rubric} /></> : unavailable(props, true)} inputsTitle="Response" inputsNote={r ? modelLabel(r.row.model, c.page.provenance) : undefined} outputsTitle="Score" outputsNote={score?.judgeModel && !isPipelineV2(score) ? `Judge ${score.judgeModel}` : undefined} />;
 }
 
 export interface TextV2LeaderboardRow {
@@ -202,7 +203,6 @@ export interface TextV2LeaderboardRow {
   worstErrorLowerBound: TextV2Severity | null;
   worstErrorUpperBound: TextV2Severity | null;
   meanF1: number | null;
-  severeReviewReadings: number;
   clinicianReviewed: number;
   scoresBehindReview: number;
   pending: number;
@@ -229,7 +229,7 @@ export function textV2LeaderboardRows(bench: Benchmark): TextV2LeaderboardRow[] 
     const final = current.filter(score => score.final);
     const meanF1 = final.length ? final.reduce((total, score) => total + score.f1!, 0) / final.length : null;
     const previousPipeline = scores.some(score => !isPipelineV2(score));
-    return { model, scored: scores.length, expected, optimal: scores.some(score => score.optimal === undefined) ? null : scores.filter(score => score.optimal).length, none: scores.filter(score => score.worstError === "none").length, mild: scores.filter(score => score.worstError === "mild").length, moderate: scores.filter(score => score.worstError === "moderate").length, severe: scores.filter(score => score.worstError === "severe").length, unresolved: scores.filter(score => score.worstError === null).length, provisional: scores.filter(score => score.provisional).length, worstErrorLowerBound: worstBound(0), worstErrorUpperBound: worstBound(1), meanF1: previousPipeline ? null : meanF1, severeReviewReadings: current.filter(score => score.reading === "severe review").length, clinicianReviewed: scoredResponses.filter(r => isPipelineV2(r.row.textV2Score!) && r.row.textV2Score!.reading === "clinician review" && r.scoreReviewed).length, scoresBehindReview: scoredResponses.filter(r => r.scoreBehindReview).length, pending: current.filter(score => score.reading === "judge (severe review pending)").length, incomplete: current.length - final.length, slotsIncomplete: current.filter(score => score.complete === false).length, moreThanThreeSlots: current.some(score => (score.slotCount ?? 0) > 3), previousPipeline, prompt: typeof prompt === "object" && prompt ? prompt.name : null, promptSha256: typeof prompt === "object" && prompt ? prompt.sha256 : null };
+    return { model, scored: scores.length, expected, optimal: scores.some(score => score.optimal === undefined) ? null : scores.filter(score => score.optimal).length, none: scores.filter(score => score.worstError === "none").length, mild: scores.filter(score => score.worstError === "mild").length, moderate: scores.filter(score => score.worstError === "moderate").length, severe: scores.filter(score => score.worstError === "severe").length, unresolved: scores.filter(score => score.worstError === null).length, provisional: scores.filter(score => score.provisional).length, worstErrorLowerBound: worstBound(0), worstErrorUpperBound: worstBound(1), meanF1: previousPipeline ? null : meanF1, clinicianReviewed: scoredResponses.filter(r => isPipelineV2(r.row.textV2Score!) && r.row.textV2Score!.reading === "clinician review" && r.scoreReviewed).length, scoresBehindReview: scoredResponses.filter(r => r.scoreBehindReview).length, pending: current.filter(score => score.reviewStatus !== "complete").length, incomplete: current.length - final.length, slotsIncomplete: current.filter(score => score.complete === false).length, moreThanThreeSlots: current.some(score => (score.slotCount ?? 0) > 3), previousPipeline, prompt: typeof prompt === "object" && prompt ? prompt.name : null, promptSha256: typeof prompt === "object" && prompt ? prompt.sha256 : null };
   });
 }
 
@@ -262,7 +262,7 @@ export function textV2ResultDetails(bench: Benchmark): TextV2ResultDetail[] {
     const missing = !row?.response || Boolean(row.responseError);
     const step = missing ? "responses" : row?.judge !== "pass" ? "autograding" : "scores";
     const status = missing ? row?.responseError ? `Response failed: ${row.responseError}` : "Missing response" : row?.judge !== "pass" ? `Autograding: ${row?.judge ?? "not run"}` : !score ? row?.scoreCheck === "mismatch" ? "Score inputs changed" : row?.scoreCheck === "unverified" ? "Unverified score inputs" : "Not scored" : score.worstError === null ? `Unresolved (${bounds(score.worstErrorBounds)})` : `${severity(score.worstError)}${score.provisional ? " (provisional)" : ""}`;
-    return { caseId: c.caseId, itemId, model, trial, version, scored: Boolean(score), optimal: score?.optimal === true, worstError: score?.worstError ?? null, provisional: score?.provisional ?? false, worstErrorUpperBound: score?.worstErrorBounds[1] ?? null, f1: score?.f1 ?? null, pending: score?.reading === "judge (severe review pending)", status, criteria: score ? Object.entries(score.decisions ?? {}).filter(([, decision]) => decision.error === null || decision.provisional).map(([id]) => id) : [], href: stepHref(step, target), action: missing ? "Inspect response" : step === "autograding" ? "Inspect autograding" : score ? "Inspect score" : "Compute scores", ...(score ? { judgmentHref: stepHref("autograding", target) } : {}) };
+    return { caseId: c.caseId, itemId, model, trial, version, scored: Boolean(score), optimal: score?.optimal === true, worstError: score?.worstError ?? null, provisional: score?.provisional ?? false, worstErrorUpperBound: score?.worstErrorBounds[1] ?? null, f1: score?.f1 ?? null, pending: score !== undefined && isPipelineV2(score) && score.reviewStatus !== "complete", status, criteria: score ? Object.entries(score.decisions ?? {}).filter(([, decision]) => decision.error === null || decision.provisional).map(([id]) => id) : [], href: stepHref(step, target), action: missing ? "Inspect response" : step === "autograding" ? "Inspect autograding" : score ? "Inspect score" : "Compute scores", ...(score ? { judgmentHref: stepHref("autograding", target) } : {}) };
   }))));
 }
 
