@@ -1,7 +1,6 @@
 # ARISEKit
 
 [![CI](https://github.com/ARISENetwork/arisekit/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/ARISENetwork/arisekit/actions/workflows/ci.yml)
-[![Rubric tutorial site](https://github.com/ARISENetwork/arisekit/actions/workflows/tutorial-site.yml/badge.svg?branch=main)](https://github.com/ARISENetwork/arisekit/actions/workflows/tutorial-site.yml)
 
 ARISEKit is a toolkit for designing and building medical AI benchmarks grounded in clinical frameworks and principles. Start with the [kit guide](docs/kits.md) to choose a workflow.
 
