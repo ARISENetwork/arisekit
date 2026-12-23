@@ -432,6 +432,56 @@ Scores are in `results/MODEL_scored.jsonl` and `results/report.md`, with the
 rubric's own severity and F1 beside the final ones. Review replies are in
 `results/two-stage/reviews.jsonl`. Keep these files private.
 
+## Case perturbations
+
+Perturbations test whether a model's plan holds when a case changes in ways that
+should not matter. This is how the NOHARM study made them. A model proposes small
+changes to each case's Task that should leave the Solution unchanged. People choose
+which to keep. The model then rewrites the Task once per chosen change. The prompts
+are the study's, unchanged, in `skills/perturb-cases/`; [SOURCE.md](../skills/perturb-cases/SOURCE.md)
+records their source commit and the study's steps.
+
+Both commands show their plan and call no provider until you add `--yes`. The default
+route is the study's: `anthropic/claude-opus-4.6` on OpenRouter, default decoding,
+no reasoning effort. `--backend` with an explicit `--model` selects another route.
+
+```bash
+.venv/bin/python tools/noharm.py perturb-candidates projects/my-benchmark
+.venv/bin/python tools/noharm.py perturb-candidates projects/my-benchmark --yes
+.venv/bin/python tools/noharm.py perturb-apply projects/my-benchmark
+.venv/bin/python tools/noharm.py perturb-apply projects/my-benchmark --yes
+```
+
+1. **Candidates.** `perturb-candidates` sends each case's Task and Solution and asks
+   for 20 candidates across 10 categories (age, sex, lab values, medication,
+   comorbidities, social, timeline, exam, family history, presentation detail). An
+   error or a count other than 20 gets one more attempt; the second attempt's
+   candidates are kept whatever their count, and the command names those cases.
+   Candidates are numbered 1 to N. Each case's record, with every attempt's raw reply
+   and call provenance, goes to `perturbations/candidates/<ID>.json`. All candidates
+   are listed in `perturbations/candidates.csv`. `--item ID` limits the run.
+2. **Selection (people).** Copy `candidates.csv` to `perturbations/selections.csv` and
+   delete the rows you do not keep. The columns are `CaseId`, `PerturbationId`,
+   `Category` and `Description`. Keep changes that alter the presentation without
+   changing the recommendations. The study's specialists kept 10 of 20 per case.
+   A description you edit here is the one the rewrite applies. `--selections PATH`
+   reads another file.
+3. **Rewrite.** `perturb-apply` writes `perturbations/variants/<ID>.json`, the unchanged
+   baseline (no call), and `<ID>-<k>.json` for each kept candidate, numbered 0 to N-1
+   in candidate order. Each rewrite gets one retry after an error. Records use the
+   study's dataset format: `id`, `base_id`, `perturb_id`, `n_perturbs`, `candidate_id`,
+   `category`, `description`, `presentation`. Call provenance and the raw reply go to
+   `perturbations/variants/receipts/`.
+
+A failed case or rewrite is kept under `failed/` beside where its result would go,
+and a rerun retries only what is missing. A stored result whose case text, selection,
+prompt or route changed is refused: start a new project instead. Variants are records
+for a perturbation benchmark; they are not imported as project cases.
+
+The study called OpenRouter from R (`ellmer`) and Python (`litellm`). This toolkit
+uses its own OpenRouter client, which sends the same prompt and schema with an empty
+system message and asks OpenRouter to route only to providers that enforce the schema.
+
 ## Identity and failures
 
 Generation reuse checks rubric/hash and exact inputs; inference checks model

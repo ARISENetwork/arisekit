@@ -34,6 +34,7 @@ from your own benchmark before using either to compare models.
 
 - [API execution and scoring](docs/api-execution.md): model setup, runtime requirements, checkpoints, and recovery.
 - [Dataset format](docs/agent-skills.md#dataset-format): case inputs and supported fields.
+- [Case perturbations](docs/runbook-e2e-mvp.md#case-perturbations): how the NOHARM study generated its case variants, and the commands that reproduce it.
 - [Rubric authoring rules](docs/contracts/rubric-authoring-rules.md): rubric structure and rating rules. Its scoring section (S2) covers only projects on the previous pipeline.
 - [Upstream provenance](INTEGRATION.md): source versions and compatibility boundaries.
 
