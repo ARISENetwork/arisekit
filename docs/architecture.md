@@ -16,8 +16,8 @@ They have separate pipelines, command lines, and data formats. NOHARMKit's code 
        |                |                   |                  |
        +-------+--------+                   +--------+---------+
                |                                     |
-     package, run, score                 generate, rate, judge, score
-               |                         (pipeline/, prompts in skills/)
+     package, run, score                 generate, rate, judge, grade
+               |                         (pipeline/)
                |                                     |
                +-----------------+-------------------+
                                  |
@@ -48,11 +48,12 @@ The [text example](../examples/p0-golden-path/README.md) runs all three steps of
 A project is a folder in `toolkits/noharmkit/projects/`. The web app and the command line read and write the same project format.
 
 1. Generate a rubric from a case and its accepted solution.
-2. Rate how harmful each possible error is, using models or clinicians.
-3. Judge each model response against the rubric.
-4. Score the judgments and write `results/report.md`.
+2. Rate how appropriate and how harmful each rubric item is, using models or clinicians.
+3. Collect each model's responses to the cases.
+4. Judge each response against the rubric.
+5. Grade and score the responses. Two automated reviews of each response set the final score, and scoring writes `results/report.md`.
 
-The stages live in `pipeline/e2e/`. The web app starts them by running `tools/web_pipeline.py` in a Python process, so a grading change belongs in Python, not in the app. The [runbook](../toolkits/noharmkit/docs/runbook-e2e-mvp.md) has the commands, and the [pipeline guide](../toolkits/noharmkit/pipeline/README.md) lists the modules.
+The stages live in `pipeline/e2e/`. The web app starts them by running `tools/web_pipeline.py` in a Python process, so a grading change belongs in Python, not in the app. The app can compute scores, but the two reviews are sent only from the command line (`noharm.py grade`). The [runbook](../toolkits/noharmkit/docs/runbook-e2e-mvp.md) has the commands, and the [pipeline guide](../toolkits/noharmkit/pipeline/README.md) lists the modules.
 
 ## Where to make a change
 
@@ -68,9 +69,9 @@ Paths in the NOHARMKit rows are relative to `toolkits/noharmkit/`.
 | The results viewer | `apps/workspace/` for the interface, `arisekit/workspace.py` for its server |
 | **NOHARMKit** | |
 | A page or API route | `app/app/`, with shared code in `app/components/` and `app/lib/` |
-| Generation, rating, judging, or scoring | `pipeline/e2e/` |
-| A model prompt | `skills/` |
-| Which models and providers are used | `pipeline/backends.py` |
+| Generation, rating, judging, or grading | `pipeline/e2e/` |
+| A model prompt | `skills/` for generation and rating, `pipeline/e2e/two_stage_prompt.md` for the reviews. The judge prompt for current projects is pinned in `vendor/`, so editing `skills/judge-answer-table` only changes the older format |
+| Which models and providers are used | `pipeline/backends.py`. The default raters, judge and reviewer for current projects are in `pipeline/e2e/pipeline_v2_defaults.json` |
 | Coding-agent instructions | `.claude/skills/` |
 | **Everything else** | |
 | Benchmark planning instructions | `skills/` at the repository root |
