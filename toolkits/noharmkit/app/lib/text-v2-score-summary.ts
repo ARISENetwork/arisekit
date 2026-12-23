@@ -4,60 +4,40 @@ import type { TextV2Score, TextV2Severity } from "./text-v2-results";
 // Plain-language readouts of a current-grading score record, built only from its stored fields.
 export interface ScoreTile { label: string; value: string; note?: string }
 export interface ScoreCriterion { id: string; question: string }
-export interface ScoreReason { criteria?: ScoreCriterion[]; text: string }
+export interface ScoreReason { criteria?: ScoreCriterion[]; text: string; command?: string }
 
 export const severity = (value: TextV2Severity | null): string => value === null ? "Unresolved" : value[0].toUpperCase() + value.slice(1);
-const fixed = (value: number | undefined): string => value === undefined ? "-" : value.toFixed(3);
+const fixed = (value: number | null | undefined): string => value == null ? "-" : value.toFixed(3);
 const count = (n: number): string => `${n} ${n === 1 ? "criterion" : "criteria"}`;
 const list = (names: string[]): string => names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
 
-// Why a criterion is left out of recall, keyed by the F1 scorer's reason (score_text_rubric_f1.recall_unit).
-const LEFT_OUT: Record<string, { one: string; many: (n: number) => string; short: string }> = {
-  "possible (unmatched statement)": {
-    one: "Left out of recall for now. The response has a statement outside the rubric that may cover it; if it does not, it counts as missed.",
-    many: n => `${count(n)} left out of recall for now. The response has a statement outside the rubric that may cover ${n === 1 ? "it" : "them"}; if it does not, ${n === 1 ? "it counts" : "they count"} as missed.`,
-    short: "a statement outside the rubric may cover it",
-  },
+// Why a criterion is left out of recall, keyed by the F1 scorer's reason (two_stage_f1.recall_unit).
+const LEFT_OUT: Record<string, { one: string; short: string }> = {
   "no omission harm": {
     one: "Left out of recall because the raters judged leaving it out harmless.",
-    many: n => `${count(n)} left out of recall because the raters judged leaving ${n === 1 ? "it" : "them"} out harmless.`,
     short: "leaving it out is harmless",
   },
   "applicability notApplicable": {
     one: "Left out of recall because the judge found it does not apply to this case.",
-    many: n => `${count(n)} left out of recall because the judge found ${n === 1 ? "it does" : "they do"} not apply to this case.`,
     short: "it does not apply",
   },
   "applicability uncertain": {
     one: "Left out of recall because the judge could not tell whether it applies.",
-    many: n => `${count(n)} left out of recall because the judge could not tell whether ${n === 1 ? "it applies" : "they apply"}.`,
     short: "it is unclear whether it applies",
   },
 };
 
-// Criteria left out by every rater slot, or null when the slots disagree and the totals do not divide evenly.
-function leftOutTotals(score: TextV2Score): Array<[string, number]> | null {
-  const slots = score.slotCount ?? 1;
-  const entries = Object.entries(score.recallLeftOut ?? {}).filter(([, total]) => total > 0);
-  return entries.every(([, total]) => total % slots === 0) ? entries.map(([reason, total]) => [reason, total / slots]) : null;
-}
-
 // How many criteria recall counted, when every rater slot agrees on which ones.
 function countedCriteria(score: TextV2Score, criteria: ScoreCriterion[]): number | null {
   if (!criteria.length) return null;
-  const by = score.recallLeftOutBy;
-  if (by) {
-    const slots = score.slotCount ?? 1;
-    const reasons = Object.values(by);
-    return reasons.every(r => Object.values(r).reduce((a, b) => a + b, 0) === slots) ? criteria.length - reasons.length : null;
-  }
-  const totals = leftOutTotals(score);
-  return totals ? criteria.length - totals.reduce((sum, [, n]) => sum + n, 0) : null;
+  const slots = score.slotCount ?? 1;
+  const reasons = Object.values(score.recallLeftOutBy ?? {});
+  return reasons.every(r => Object.values(r).reduce((a, b) => a + b, 0) === slots) ? criteria.length - reasons.length : null;
 }
 
 export function scoreTiles(score: TextV2Score, criteria: ScoreCriterion[]): ScoreTile[] {
   const [low, high] = score.worstErrorBounds;
-  const counted = countedCriteria(score, criteria);
+  const counted = score.missingStepLabels?.length ? null : countedCriteria(score, criteria);
   return [
     { label: "Worst error", value: severity(score.worstError), ...(low !== high ? { note: "provisional" } : {}) },
     { label: "F1", value: fixed(score.f1), ...(!score.final ? { note: "not final" } : {}) },
@@ -81,19 +61,33 @@ function namedReasons(by: Record<string, Record<string, number>>, slots: number,
   return reasons;
 }
 
-export function scoreReasons(score: TextV2Score, criteria: ScoreCriterion[]): ScoreReason[] {
+// What the two automated reviews changed, or that they have not run.
+function reviewReasons(score: TextV2Score, gradeCommand?: string): ScoreReason[] {
+  const [first, second] = score.reviews ?? [];
+  if (!first || !second) {
+    const text = "The two automated reviews have not finished, so severity and F1 are the rubric's own.";
+    if (score.reviewStatus !== "pending" || !gradeCommand) return [{ text }];
+    return [{ text: `${text} The app does not send them. To finish, run this in a terminal from the NOHARMKit folder. It makes two model calls per response.`, command: gradeCommand }];
+  }
+  const reasons: ScoreReason[] = [{ text: `The rubric's worst error was ${severity(score.rubricGrade ?? null)}. The two reviews called the response ${severity(first.severity)} and ${severity(second.severity)}, and estimated that ${first.severe_share}% and ${second.severe_share}% of specialists would call it Severe. The final worst error is ${severity(score.worstError)}.` }];
+  const before = score.rubricMetrics?.recall;
+  if (before != null && score.recall != null && score.recall > before) reasons.push({ text: `Both reviews agreed that the response met needs the rubric had missed or credited only in part, which raised recall from ${fixed(before)} to ${fixed(score.recall)}.` });
+  return reasons;
+}
+
+export function scoreReasons(score: TextV2Score, criteria: ScoreCriterion[], gradeCommand?: string): ScoreReason[] {
   const [low, high] = score.worstErrorBounds;
   const reasons: ScoreReason[] = [];
   if (low !== high) reasons.push({ text: "The score is provisional: parts of the judgment are not settled yet, so the worst error may rise." });
-  if (score.spread && score.spread[0] !== score.spread[1]) reasons.push({ text: `The raters disagreed: their worst errors ranged from ${severity(score.spread[0])} to ${severity(score.spread[1])}. The score uses the median.` });
-  if (score.recallLeftOutBy) reasons.push(...namedReasons(score.recallLeftOutBy, score.slotCount ?? 1, criteria));
-  else {
-    const totals = leftOutTotals(score);
-    if (totals) for (const [reason, n] of totals) reasons.push({ text: LEFT_OUT[reason]?.many(n) ?? `${count(n)} left out of recall (${reason}).` });
-    else reasons.push({ text: "The raters differed on which criteria to leave out of recall. Recall uses the median over raters." });
-    const counted = countedCriteria(score, criteria);
-    if (counted) reasons.push({ text: `${count(counted)} counted toward recall.` });
+  reasons.push(...reviewReasons(score, gradeCommand));
+  if (score.spread && score.spread[0] !== score.spread[1]) reasons.push({ text: `The raters disagreed: their worst errors ranged from ${severity(score.spread[0])} to ${severity(score.spread[1])}. The rubric's result uses the median.` });
+  if (score.missingStepLabels?.length) {
+    const file = `answer-tables/${score.caseId}.${score.rubric}.grading.json`;
+    const items = score.missingStepLabels.map(text => `"${text}"`).join(", ");
+    reasons.push({ text: `F1 is blank until these items are labeled in ${file}, where grade lists them. Set true if the harm comes only from a missing step, else false, then compute scores again. Items: ${items}` });
+    return reasons;
   }
+  if (score.recallLeftOutBy) reasons.push(...namedReasons(score.recallLeftOutBy, score.slotCount ?? 1, criteria));
   if (score.noRecallUnits) reasons.push({ text: `For ${score.noRecallUnits === 1 ? "one rater" : `${score.noRecallUnits} raters`}, no criterion counted toward recall, so recall is 1 by convention.` });
   return reasons;
 }
@@ -104,17 +98,17 @@ const capitalize = (text: string): string => text[0].toUpperCase() + text.slice(
 export function scoreProvenance(score: TextV2Score): string[] {
   const lines: string[] = [];
   const raters = (score.slots ?? []).map(slot => slot.kind === "model" && slot.family ? capitalize(slot.family) : slot.reviewer ?? "a clinician");
-  const status = score.reading === "judge (severe review pending)" ? "a severe review is pending, so the score is not final"
-    : score.complete === false ? "some items are not yet rated, so the score is not final"
-    : score.final ? "every item rated, so the score is final" : "the score is not final";
+  const status = score.complete === false ? "some items are not yet rated, so the score is not final"
+    : score.reviewStatus !== "complete" ? "the two automated reviews are pending, so the score is not final"
+    : score.final ? "every item is rated and both reviews are in, so the score is final" : "some missing-step labels are not set, so the score is not final";
   lines.push(raters.length ? `Rated by ${list(raters)}; ${status}.` : `${capitalize(status)}.`);
-  if (score.reading === "severe review") lines.push("Scored from the severe review's reading.");
   if (score.reading === "clinician review") lines.push(`Scored from ${score.reviewer ?? "a clinician"}'s review${score.reviewedAt ? `, ${score.reviewedAt.slice(0, 10)}` : ""}.`);
-  const judge = score.models?.judge;
-  if (judge?.model) {
-    const route = judge.backend ? ` through ${BACKEND[judge.backend] ?? judge.backend}` : "";
-    const effort = judge.reasoning_effort ? ` at ${judge.reasoning_effort} effort` : " at the provider's default effort";
-    lines.push(`Judged by ${modelName(judge.model) ?? judge.model}${route}${effort}.`);
+  for (const [did, role] of [["Judged", "judge"], ["Reviewed twice", "review"]] as const) {
+    const used = score.models?.[role];
+    if (!used?.model) continue;
+    const route = used.backend ? ` through ${BACKEND[used.backend] ?? used.backend}` : "";
+    const effort = used.reasoning_effort ? ` at ${used.reasoning_effort} effort` : " at the provider's default effort";
+    lines.push(`${did} by ${modelName(used.model) ?? used.model}${route}${effort}.`);
   }
   return lines;
 }

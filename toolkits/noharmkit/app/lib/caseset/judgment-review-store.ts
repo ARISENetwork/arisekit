@@ -122,16 +122,15 @@ function findBase(dir: string, target: ReviewTarget, judged: Judged | null, base
   return severeReviews(dir, target, judgmentSha256).findLast((r) => tableSha256(r) === readingSha256) ?? null;
 }
 
-// A current saved draft keeps the reading it started from, so reopening it never rebases it onto a newer severe review.
+// New drafts start from the judge. A saved draft keeps the reading it started from, which can be a severe review an
+// earlier toolkit version stored.
 export function baseReading(target: ReviewTarget, draft: ReviewDraft | null = null): { judgmentSha256: string; basedOn: BasedOn; reading: TextV2Judgment; readingSha256: string; bindings: Bindings } {
   const dir = projectDir(target);
   const judged = currentJudgment(target);
   if (!judged) throw new ConflictError(JUDGMENT_NOT_CURRENT);
   const kept = draft && !outOfDate(draft, judged) ? findBase(dir, target, judged, draft.basedOn, draft.judgmentSha256, draft.basedOnReadingSha256) : null;
   if (draft && kept) return { judgmentSha256: judged.judgmentSha256, basedOn: draft.basedOn, reading: kept, readingSha256: tableSha256(kept), bindings: judged.bindings };
-  const severe = severeReviews(dir, target, judged.judgmentSha256).at(-1);
-  const [reading, basedOn]: [TextV2Judgment, BasedOn] = severe ? [severe, "severe review"] : [judged.reading, "judge"];
-  return { judgmentSha256: judged.judgmentSha256, basedOn, reading, readingSha256: tableSha256(reading), bindings: judged.bindings };
+  return { judgmentSha256: judged.judgmentSha256, basedOn: "judge", reading: judged.reading, readingSha256: tableSha256(judged.reading), bindings: judged.bindings };
 }
 
 export function readingByHash(target: ReviewTarget, judgmentSha256: string, readingSha256: string): TextV2Judgment | null {

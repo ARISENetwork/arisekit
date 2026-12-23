@@ -6,7 +6,7 @@ import { isTextV2 } from "@/lib/rubric-text-v2";
 import { textV2ScoringErrors, validateTextV2ForProject, withoutDecisionRefs } from "@/lib/text-v2-eligibility";
 import { textV2JudgeTextSha256, textV2Sha256 } from "@/lib/text-v2-hash";
 import { textV2RuntimeCheck } from "@/lib/text-v2-runtime";
-import type { TextV2Judgment, TextV2Score } from "@/lib/text-v2-results";
+import { isTextV2Score, type TextV2Judgment, type TextV2Score } from "@/lib/text-v2-results";
 import type { AnswerTableCase } from "@/lib/answer-table";
 import { tableSha256, textSha256 } from "@/lib/caseset/hash";
 import { currentFinishedReview } from "@/lib/caseset/judgment-review-lines";
@@ -182,13 +182,14 @@ export function judgeState(r: ResponseRecord, record: JudgeRecord | null, hashes
 // A scored file can outlive its inputs. Match on the judgment and source identities, not only id and trial.
 // A current-grading score is made against the case's shared rubric, whose label can differ from the judgment's: it is
 // current while it names the shared rubric and that rubric's full hash (ratings included) is unchanged.
-export function scoreCheck(scored: ScoredRecord | TextV2Score, record: JudgeRecord, hashes: Map<string, string | null> = new Map(), shared: SharedRubric | null = null): ScoreCheck {
+export function scoreCheck(scored: ScoredRecord | TextV2Score, record: JudgeRecord, hashes: Map<string, string | null> = new Map(), shared: SharedRubric | null = null, grading: string | null = null): ScoreCheck {
   const slotted = "freeze" in scored && scored.freeze === "pipeline-v2";
   if (slotted) {
-    if (scored.rubric !== shared?.label || scored.rubric_sha256 !== hashes.get(scored.rubric) || scored.rubric_text_sha256 !== record.rubric_text_sha256) return "mismatch";
+    // Rows an earlier scorer made for this grading need scoring again.
+    if (scored.scorer !== "two-stage" || scored.rubric !== shared?.label || scored.rubric_sha256 !== hashes.get(scored.rubric) || scored.rubric_text_sha256 !== record.rubric_text_sha256 || scored.grading_sha256 !== grading) return "mismatch";
   } else if (scored.rubric !== record.rubric) return "mismatch";
   if (!scored.rubric_sha256 || !scored.judgment_sha256 || !scored.response_sha256 || !scored.case_presentation_sha256) return "unverified";
-  if ("scorer" in scored && scored.scorer === "S2") {
+  if (isTextV2Score(scored)) {
     const keys = ["judge_scoring_source_commit", "judge_protocol", "judge_contract_sha256"] as const;
     if (keys.some(key => record[key] !== undefined)) {
       if (keys.some(key => !scored[key])) return "unverified";
@@ -207,6 +208,8 @@ export function loadResponseRows(dir: string, caseId: string, tables: TableVersi
   const provenancePath = inside(dir, "provenance.json");
   const provenance = existsSync(provenancePath) ? readJson<Record<string, unknown>>(provenancePath) : {};
   const shared = sharedRubric(tables, provenance, caseId);
+  const gradingPath = shared.label ? inside(dir, "answer-tables", `${caseId}.${shared.label}.grading.json`) : null;
+  const grading = gradingPath && existsSync(gradingPath) ? textSha256(readFileSync(gradingPath, "utf8")) : null;
   const edits = caseEdits(source);
   const rows: ResponseRow[] = [];
   for (const model of listModels(dir)) {
@@ -236,7 +239,7 @@ export function loadResponseRows(dir: string, caseId: string, tables: TableVersi
         : selected;
       const judge = error ? "no response" : duplicateJudgments ? "failed" : judgeState(r, record, hashes, caseId, source.presentation, provenance, shared);
       const found = judge === "pass" && record ? scored.filter((s) => s.id === r.id && s.trial === trial).at(-1) ?? null : null;
-      const check = found && record ? scoreCheck(found, record, hashes, shared) : null;
+      const check = found && record ? scoreCheck(found, record, hashes, shared, grading) : null;
       const finished = judge === "pass" && record ? currentFinishedReview(dir, model, record) : null;
       const outdated = outdatedResponse(edits, model, r.id, trial, r.response ?? null, r.input_sha256 ?? null);
       rows.push({
@@ -245,8 +248,8 @@ export function loadResponseRows(dir: string, caseId: string, tables: TableVersi
         ...(outdated ? { outdated } : {}),
         ...(finished ? { finishedReview: { reviewer: finished.reviewer, reviewedAt: finished.reviewedAt, readingSha256: finished.readingSha256, rubricReviewed: finished.rubricReviewed }, reviewedReading: finished.reading } : {}),
         judgeCommand: judgeCommand(dir, judgeRubric(tables, record)),
-        scored: check === "mismatch" || found && "scorer" in found && found.scorer === "S2" ? null : found as ScoredRecord | null,
-        ...(check === "current" && found && "scorer" in found && found.scorer === "S2" ? { textV2Score: found as TextV2Score } : {}), scoreCheck: check,
+        scored: check === "mismatch" || found && isTextV2Score(found) ? null : found,
+        ...(check === "current" && found && isTextV2Score(found) ? { textV2Score: found } : {}), scoreCheck: check,
       });
     }
   }
@@ -290,6 +293,7 @@ export function stageCommands(dir: string, caseId = "<ID>", judge = judgeCommand
     inference: `${py} tools/run_inference.py ${cs} --model <litellm-model-id>`,
     judge,
     score: `${py} tools/noharm.py score ${cs}`,
+    grade: `${py} tools/noharm.py grade ${cs} --yes`,
   };
 }
 

@@ -8,8 +8,9 @@ import { pythonJsonDumps, tableSha256 } from "../lib/caseset/hash";
 import { buildLeaderboard } from "../lib/caseset/leaderboard";
 import { loadBenchmark } from "../lib/caseset/metrics";
 import { assertCase, casesetDir, inside, NotFoundError, parseVersion } from "../lib/caseset/paths";
-import { disagreementCount, listCasesets, loadCasePage, loadLens, loadTableVersion, readJsonl, withJsonlReadCache } from "../lib/caseset/read";
-import type { ResponseRow } from "../lib/caseset/types";
+import { disagreementCount, listCasesets, loadCasePage, loadLens, loadTableVersion, readJsonl, scoreCheck, withJsonlReadCache } from "../lib/caseset/read";
+import type { JudgeRecord, ResponseRow } from "../lib/caseset/types";
+import type { TextV2Score } from "../lib/text-v2-results";
 import { eachCase } from "./cases";
 import { buildFixture, CASESET, MODEL_A, MODEL_B, relink, RESPONSE, TABLE, writeCasesetFile } from "./caseset-fixture";
 
@@ -247,4 +248,18 @@ test("overlapping loads keep their file snapshots independent", async () => {
   assert.deepEqual(second, [{ id: "Test003" }]);
   assert.notDeepEqual(await first, second);
   assert.deepEqual(readJsonl(file), second);
+});
+
+test("a two-stage score is hidden once its rubric, grading settings or scorer change", () => {
+  const judgment = { profile: "text-rubric-v2" };
+  const runtime = { judge_scoring_source_commit: "c", judge_protocol: "J2.3", judge_contract_sha256: "k" };
+  const inputs = { response_sha256: "r", case_presentation_sha256: "p", rubric_text_sha256: "t" };
+  const record = { ...runtime, ...inputs, rubric: "run1", judge: null, textV2: judgment } as unknown as JudgeRecord;
+  const scored = { ...runtime, ...inputs, rubric: "run1", rubric_sha256: "h", judgment_sha256: tableSha256(judgment), judge: "J2.3", freeze: "pipeline-v2", scorer: "two-stage", grading_sha256: "g" } as unknown as TextV2Score;
+  const check = (over: object = {}, grading: string | null = "g") => scoreCheck({ ...scored, ...over } as TextV2Score, record, new Map([["run1", "h"]]), { label: "run1", textSha256: "t" }, grading);
+  assert.equal(check(), "current");
+  assert.equal(check({}, "edited"), "mismatch");
+  assert.equal(check({}, null), "mismatch");
+  assert.equal(check({ scorer: "S2" }), "mismatch");
+  assert.equal(check({ rubric_sha256: "old" }), "mismatch");
 });

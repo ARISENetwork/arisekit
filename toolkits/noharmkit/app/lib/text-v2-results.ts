@@ -32,7 +32,7 @@ export interface TextV2Score extends TextV2RuntimeBinding {
   profile: "text-rubric-v2";
   judge: "J1" | "J2.2" | "J2.3";
   schemaJudge?: "J1";
-  scorer: "S2";
+  scorer: "S2" | "two-stage";
   rubricSha256: string;
   rubric_sha256: string;
   judgment_sha256: string;
@@ -58,10 +58,19 @@ export interface TextV2Score extends TextV2RuntimeBinding {
   judgeModel?: string;
   freeze?: "pipeline-v2";
   rubric_text_sha256?: string;
-  f1?: number;
-  recall?: number;
-  precision?: number;
-  reading?: "judge" | "severe review" | "judge (severe review pending)" | "clinician review";
+  // The missing-step labels and guidance file, or null when the case had none.
+  grading_sha256?: string | null;
+  // Null until every matched harmful item has a missing-step label.
+  f1?: number | null;
+  recall?: number | null;
+  precision?: number | null;
+  // The rubric's own result, before the two reviews.
+  rubricGrade?: TextV2Severity;
+  rubricMetrics?: Record<"f1" | "recall" | "precision", number | null>;
+  reviewStatus?: "complete" | "pending" | "waiting for ratings";
+  reviews?: Array<{ severity: TextV2Severity; severe_share: number; error?: string | null; reason?: string | null; coverage: Record<string, "none" | "partial" | "full"> }>;
+  missingStepLabels?: string[];
+  reading?: "judge" | "clinician review";
   reviewer?: string;
   reviewedAt?: string;
   reviewedReadingSha256?: string;
@@ -70,15 +79,15 @@ export interface TextV2Score extends TextV2RuntimeBinding {
   final?: boolean;
   slotCount?: number;
   spread?: [TextV2Severity, TextV2Severity];
-  // Summed over rater slots: a criterion every slot leaves out counts once per slot.
-  recallLeftOut?: Record<string, number>;
-  // The same reasons by criterion ID, counted in slots; absent on scores computed before it was recorded.
+  // Why recall leaves a criterion out, by criterion ID, counted in slots.
   recallLeftOutBy?: Record<string, Record<string, number>>;
   noRecallUnits?: number;
   slots?: Array<{ id: string; kind: string; family?: string | null; reviewer?: string | null }>;
   ratedBy?: { clinician: number; model: number };
   models?: Record<"judge" | "review", { backend?: string; model?: string; reasoning_effort?: string | null } | null>;
 }
+
+export const isTextV2Score = (score: object): score is TextV2Score => "scorer" in score && (score.scorer === "S2" || score.scorer === "two-stage");
 
 export const isPipelineV2 = (score: TextV2Score): boolean => score.freeze === "pipeline-v2";
 

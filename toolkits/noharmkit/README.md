@@ -8,22 +8,34 @@ Follow [Getting started](../../docs/getting-started.md) to run ARISEKit locally.
 
 ## How responses are graded
 
-Text-rubric responses are graded the way the NOHARM study grades them. A judge
-reads each response against the rubric. Three raters (model or clinician) rate
-every rubric item. Each response gets a worst error, taken as the median over
-the raters, and an F1 score. When the median says severe, a second model
-rechecks the judge in a severe review. A grade is final only when every rater
-has rated every item and no severe review is waiting.
+1. At least three raters, model or clinician, rate every rubric item.
+2. A judge matches each response to the rubric. This gives a first worst error
+   and F1, taken as the median over the raters.
+3. Two automated reviews read the whole response. They set the final worst error
+   and can raise recall.
 
-New projects use this grading. Older projects keep their earlier scores,
-labeled as the previous pipeline, until you upgrade them. The runbook lists the
-commands: [Pipeline grading](docs/runbook-e2e-mvp.md#pipeline-grading).
+A score stays provisional until all three steps are done and each harmful item
+the response matched is labeled as a missing step or not. The app shows
+provisional scores, but the reviews are sent from the command line:
+
+```bash
+.venv/bin/python tools/noharm.py grade projects/PROJECT        # preview, no model calls
+.venv/bin/python tools/noharm.py grade projects/PROJECT --yes  # two model calls per response
+```
+
+New projects use this grading. Older projects keep their earlier scores, labeled
+as the previous pipeline, until you [upgrade them](docs/runbook-e2e-mvp.md#pipeline-grading).
+
+[The grader](docs/runbook-e2e-mvp.md#how-the-grade-is-made) is uncalibrated
+outside the study it came from. Validate severity and F1 on independent examples
+from your own benchmark before using either to compare models.
 
 ## Technical references
 
 - [API execution and scoring](docs/api-execution.md): model setup, runtime requirements, checkpoints, and recovery.
 - [Dataset format](docs/agent-skills.md#dataset-format): case inputs and supported fields.
-- [Rubric authoring rules](docs/contracts/rubric-authoring-rules.md): rubric structure and rating rules.
+- [Case perturbations](docs/runbook-e2e-mvp.md#case-perturbations): how the NOHARM study generated its case variants, and the commands that reproduce it.
+- [Rubric authoring rules](docs/contracts/rubric-authoring-rules.md): rubric structure and rating rules. Its scoring section (S2) covers only projects on the previous pipeline.
 - [Upstream provenance](INTEGRATION.md): source versions and compatibility boundaries.
 
 ## Data privacy

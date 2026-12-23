@@ -24,7 +24,7 @@ function caseStatus(caseId: string, items: string[], responses: ResponseStatus[]
   return {
     caseId, items, responses, missing: [], prompts: {}, versionStates: {},
     rubric: { state: "none", versions: [], hasPassing: false, failed: false, mixed: false, disagreements: 0, outOfDate: [], basedOnOlder: [], unusedReviewed: [] },
-    page: { caseset: "synthetic", caseId, source: { presentation: "Synthetic", recommendations: "Synthetic" }, tables: [], responses: responses.map(r => r.row), provenance: {}, report: null, clinicianReviewed: false, commands: { import: "", generate: "", inference: "", judge: "", score: "" } },
+    page: { caseset: "synthetic", caseId, source: { presentation: "Synthetic", recommendations: "Synthetic" }, tables: [], responses: responses.map(r => r.row), provenance: {}, report: null, clinicianReviewed: false, commands: { import: "", generate: "", inference: "", judge: "", score: "", grade: "" } },
   };
 }
 

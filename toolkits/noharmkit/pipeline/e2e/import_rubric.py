@@ -1,15 +1,16 @@
 """Import one supplied text rubric without changing existing project evidence."""
 from __future__ import annotations
 
-import json
 from pathlib import Path
 from typing import Any
 
-from pipeline.e2e import text_v2, text_v2_runtime
-from pipeline.e2e.project import Project, RUN_LABEL
 from arisekit.common.files import check_destination
 from arisekit.common.hashing import sha256
+from arisekit.common.jsonio import strict_json_object
 from arisekit.common.logs import now_iso
+
+from pipeline.e2e import text_v2, text_v2_runtime
+from pipeline.e2e.project import RUN_LABEL, Project
 
 
 def import_rubric(project: Project, case_id: str, source: Path, version: str | None = None,
@@ -23,7 +24,7 @@ def import_rubric(project: Project, case_id: str, source: Path, version: str | N
         raise ValueError(f"{case_id}: import this case before importing its rubric")
     raw = source.read_bytes()
     adapter = text_v2_runtime.for_project(project)
-    envelope = json.loads(raw)
+    envelope = strict_json_object(raw.decode("utf-8"), "Rubric")
     record = text_v2.unwrap(envelope)
     if not text_v2.is_text_v2(record):
         raise ValueError(f"import-rubric requires a text rubric (format {text_v2.scorer.FORMAT})")
@@ -38,7 +39,8 @@ def import_rubric(project: Project, case_id: str, source: Path, version: str | N
         version = f"run{max(used, default=0) + 1}"
     if not RUN_LABEL.fullmatch(version):
         raise ValueError("Imported rubrics require a run<k> version; import does not create a human review")
-    destinations = [project.artifact(case_id, version, suffix) for suffix in ("json", "status.json", "source.json")]
+    destinations = [project.artifact(case_id, version, suffix)
+                    for suffix in ("json", "status.json", "source.json", "grading.json")]
     for path in destinations:
         check_destination(project.root, path)
         if path.exists():
@@ -51,6 +53,8 @@ def import_rubric(project: Project, case_id: str, source: Path, version: str | N
                "toolingSourceCommit": adapter.SOURCE_COMMIT}
     if not dry_run:
         project.write_new(destinations[0], record)
+        if "grading" in envelope:
+            project.write_new(destinations[3], envelope["grading"])
         project.write_new(destinations[2], {"importedAt": now_iso(), "source": receipt["source"],
                                            "content": raw.decode("utf-8"), "authority": "imported"})
         project.write_new(destinations[1], receipt)
