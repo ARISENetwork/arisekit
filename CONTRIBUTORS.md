@@ -5,5 +5,5 @@ ARISEKit contributors
 * [Chase Walton](https://github.com/chasewalton)
 * [David Wu](https://github.com/davidwumdphd)
 * [Fateme Nateghi](https://github.com/FatemeNateghi)
-* [Nate Wolfrath](https://github.com/nwolfrath)
+* [Nathan Wolfrath](https://github.com/nwolfrath)
 * [Jonathan H. Chen](https://github.com/jonc101)
